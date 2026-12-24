@@ -1,0 +1,18 @@
+{
+  "name": "antigravity-webos",
+  "version": "1.8.1",
+  "description": "Lightweight Chinese Web Console for Google Antigravity CLI (agy)",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/roseion/antigravity-webos.git"
+  },
+  "scripts": {
+    "start": "node server/index.mjs",
+    "passwd": "node server/cli-passwd.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

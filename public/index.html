@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebOS · AI 助手控制台</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('webos_theme') || 'light';
+        var resolved = t === 'auto'
+          ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+          : t;
+        document.documentElement.dataset.theme = resolved === 'dark' ? 'dark' : 'light';
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./styles.css?v=1.8.1" />
+</head>
+<body>
+  <!-- 登录页 / 未初始化提示 -->
+  <div id="auth-view" class="auth-view hidden">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-badge">W</div>
+        <div>
+          <h1>WebOS · AI 助手控制台</h1>
+          <p class="auth-sub">云电脑可视化聊天与任务管理面板</p>
+        </div>
+      </div>
+
+      <div id="auth-unconfigured" class="auth-panel hidden">
+        <div class="notice notice-warn">
+          <strong>尚未设置登录密码</strong>
+          <p>为了保护你的云电脑安全，请先在项目目录下运行以下命令设置访问密码：</p>
+          <pre class="cmd-box">./webos.sh passwd</pre>
+        </div>
+        <button id="auth-recheck-btn" type="button" class="btn btn-primary btn-block">设置好了，刷新检查</button>
+      </div>
+
+      <form id="auth-login-form" class="auth-panel hidden">
+        <label for="auth-password-input" class="field-label">访问密码</label>
+        <input
+          id="auth-password-input"
+          type="password"
+          class="text-input"
+          placeholder="请输入你设置的登录密码"
+          autocomplete="current-password"
+          required
+        />
+        <div id="auth-error" class="error-text hidden"></div>
+        <button id="auth-submit-btn" type="submit" class="btn btn-primary btn-block">登录控制台</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 主控制台 -->
+  <div id="app-view" class="app-layout hidden">
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+    <!-- 左侧边栏 -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-title-row">
+          <span class="brand-dot" id="conn-dot" title="连接状态"></span>
+          <span class="sidebar-title">WebOS 控制台</span>
+        </div>
+        <span id="conn-text" class="conn-text">连接中…</span>
+      </div>
+
+      <div class="sidebar-actions">
+        <div class="sidebar-btn-row">
+          <button id="new-project-btn" type="button" class="btn btn-ghost">＋ 新建项目</button>
+          <button id="new-session-btn" type="button" class="btn btn-primary">＋ 新建对话</button>
+        </div>
+        <div class="workspace-box">
+          <label for="workspace-select" class="small-label">默认新建对话目录</label>
+          <select id="workspace-select" class="select-input"></select>
+        </div>
+      </div>
+
+      <div class="sessions-header">
+        <span>项目与对话</span>
+        <button id="refresh-sessions-btn" type="button" class="link-btn">刷新</button>
+      </div>
+
+      <div class="sessions-search-box">
+        <input
+          id="session-search-input"
+          type="search"
+          class="text-input search-input"
+          placeholder="搜索项目或对话…"
+        />
+      </div>
+
+      <div id="sessions-list" class="sessions-list"></div>
+
+      <div class="sidebar-footer">
+        <button id="open-usage-btn" type="button" class="btn btn-ghost">查看额度</button>
+        <button id="logout-btn" type="button" class="btn btn-ghost btn-danger-text">退出登录</button>
+      </div>
+    </aside>
+
+    <!-- 右侧主区域 -->
+    <main class="main-panel">
+      <!-- 顶部控制栏 -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobile-menu-btn" type="button" class="btn btn-ghost btn-sm mobile-only mobile-menu-btn" aria-label="展开对话列表">☰ 对话列表</button>
+          <div class="session-heading">
+            <div id="current-title" class="session-title">未选择对话</div>
+            <div id="current-cwd" class="session-cwd">—</div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div id="controls-bar" class="controls-bar hidden">
+            <div class="control-item">
+              <label for="model-select" class="control-label">模型</label>
+              <select id="model-select" class="select-compact"></select>
+              <button id="topbar-orch-btn" type="button" class="btn btn-ghost btn-sm hidden" title="配置 Orchestrator 规划模型与执行模型">配置规划/执行</button>
+            </div>
+            <div class="control-item" id="thought-control">
+              <label for="thought-select" class="control-label">思考</label>
+              <select id="thought-select" class="select-compact"></select>
+            </div>
+            <div class="control-item">
+              <label for="mode-select" class="control-label">模式</label>
+              <select id="mode-select" class="select-compact"></select>
+            </div>
+            <label class="auto-approve-pill" title="开启后，AI 执行命令或编辑文件时将自动允许，不再逐次弹窗确认">
+              <input type="checkbox" id="auto-approve-toggle" />
+              <span>全自动允许</span>
+            </label>
+            <button id="export-session-btn" type="button" class="btn btn-ghost btn-sm">导出</button>
+          </div>
+          <button id="topbar-files-btn" type="button" class="btn btn-ghost btn-sm">文件管理</button>
+          <button id="topbar-hud-btn" type="button" class="btn btn-ghost btn-sm">监控小窗</button>
+          <button id="topbar-usage-btn" type="button" class="btn btn-ghost btn-sm">查看额度</button>
+          <button id="topbar-theme-btn" type="button" class="btn btn-ghost btn-sm" title="一键切换浅色 / 深色模式">🌙 深色</button>
+          <button id="topbar-settings-btn" type="button" class="btn btn-ghost btn-sm">系统设置</button>
+        </div>
+      </header>
+
+      <!-- 全局状态提示条 -->
+      <div id="toast-bar" class="toast-bar hidden"></div>
+
+      <!-- 对话消息区 -->
+      <section id="messages-area" class="messages-area">
+        <div id="empty-state" class="empty-state">
+          <h2>欢迎使用 WebOS 控制台</h2>
+          <p>选择左侧的历史对话继续交流，或点击「＋ 新建对话」开始新的任务。</p>
+          <div class="empty-actions">
+            <button id="empty-new-project-btn" type="button" class="btn btn-primary">＋ 新建项目</button>
+            <button id="empty-new-btn" type="button" class="btn btn-ghost">＋ 新建对话</button>
+            <button id="empty-history-btn" type="button" class="btn btn-ghost">查看项目与对话</button>
+            <button id="empty-files-btn" type="button" class="btn btn-ghost">文件管理</button>
+            <button id="empty-usage-btn" type="button" class="btn btn-ghost">查看剩余额度</button>
+            <button id="empty-settings-btn" type="button" class="btn btn-ghost">系统设置</button>
+          </div>
+          <p class="muted">默认工作目录：<code id="empty-default-cwd">~/workspace</code>（同时支持切换至 <code>uploads</code> 与 <code>exports</code>）</p>
+        </div>
+        <div id="messages-list" class="messages-list"></div>
+      </section>
+
+      <!-- 权限确认卡片区 -->
+      <div id="permission-area" class="permission-area hidden"></div>
+
+      <!-- 底部输入区 -->
+      <footer class="composer">
+        <div class="composer-inner">
+          <input id="chat-file-input" type="file" multiple class="hidden" />
+          <button
+            id="chat-upload-btn"
+            type="button"
+            class="btn btn-ghost composer-upload-btn"
+            title="上传文件并将路径插入对话框"
+            disabled
+          >📎 上传</button>
+          <textarea
+            id="prompt-input"
+            class="prompt-input"
+            rows="1"
+            placeholder="请先选择或新建一个对话…"
+            disabled
+          ></textarea>
+          <button id="send-btn" type="button" class="btn btn-primary composer-btn" disabled>发送</button>
+          <button id="stop-btn" type="button" class="btn btn-danger composer-btn hidden">停止</button>
+        </div>
+        <div class="composer-hint">按 Enter 发送，Shift + Enter 换行；支持点击「📎 上传」或直接粘贴截图自动插入路径</div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- 额度弹窗 -->
+  <div id="usage-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>账号剩余额度</h3>
+        <button id="close-usage-btn" type="button" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <div id="usage-body" class="modal-body">
+        <div class="muted">正在查询额度…</div>
+      </div>
+      <div class="modal-footer">
+        <button id="refresh-usage-btn" type="button" class="btn btn-ghost">刷新</button>
+        <button id="close-usage-btn-2" type="button" class="btn btn-primary">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 文件管理弹窗 -->
+  <div id="files-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h3>文件管理</h3>
+        <button id="close-files-btn" type="button" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <div class="tabs-bar">
+        <button id="tab-uploads-btn" type="button" class="tab-btn active">上传目录 (uploads)</button>
+        <button id="tab-exports-btn" type="button" class="tab-btn">成品下载 (exports)</button>
+        <button id="tab-gdrive-btn" type="button" class="tab-btn">云盘 (gdrive)</button>
+        <button id="tab-workspace-btn" type="button" class="tab-btn">项目 (workspace)</button>
+      </div>
+      <div class="modal-body files-modal-body">
+        <!-- 上传目录标签页 -->
+        <div id="pane-uploads">
+          <div class="pane-toolbar">
+            <span class="muted">对应 <code id="uploads-dir-label">~/uploads</code></span>
+            <button id="refresh-uploads-btn" type="button" class="btn btn-ghost btn-sm">刷新</button>
+          </div>
+          <div id="upload-dropzone" class="upload-dropzone">
+            <input id="modal-file-input" type="file" multiple class="hidden" />
+            <div>点击选择文件，或将文件拖拽到此处上传</div>
+            <div id="upload-progress-text" class="upload-progress-text muted">支持图片、文档、代码等任意文件</div>
+          </div>
+          <div id="uploads-list" class="files-list"></div>
+        </div>
+
+        <!-- 成品下载标签页 -->
+        <div id="pane-exports" class="hidden">
+          <div class="pane-toolbar">
+            <span class="muted">对应 <code id="exports-dir-label">~/exports</code>（Agent 交付成品目录）</span>
+            <div class="pane-toolbar-actions">
+              <button id="refresh-exports-btn" type="button" class="btn btn-ghost btn-sm">刷新</button>
+              <a
+                id="exports-public-link"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-ghost btn-sm hidden"
+              >打开外部目录 ↗</a>
+            </div>
+          </div>
+          <div id="exports-list" class="files-list"></div>
+        </div>
+
+        <!-- 只读目录浏览标签页（gdrive / workspace 共用） -->
+        <div id="pane-browse" class="hidden">
+          <div class="pane-toolbar">
+            <div id="browse-breadcrumbs" class="breadcrumbs"></div>
+            <div class="pane-toolbar-actions">
+              <button id="browse-insert-dir-btn" type="button" class="btn btn-ghost btn-sm">插入当前目录</button>
+              <button id="refresh-browse-btn" type="button" class="btn btn-ghost btn-sm">刷新</button>
+            </div>
+          </div>
+          <div id="browse-notice" class="muted browse-notice"></div>
+          <div id="browse-list" class="files-list"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="close-files-btn-2" type="button" class="btn btn-primary">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 图片预览弹窗 -->
+  <div id="preview-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h3 id="preview-title">图片预览</h3>
+        <button id="close-preview-btn" type="button" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body preview-img-wrap">
+        <img id="preview-img" alt="预览图片" />
+      </div>
+      <div class="modal-footer">
+        <a id="preview-open-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-ghost">新标签打开 ↗</a>
+        <button id="close-preview-btn-2" type="button" class="btn btn-primary">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 导出对话弹窗 -->
+  <div id="export-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>导出当前对话</h3>
+        <button id="close-export-btn" type="button" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted" style="margin-top:0;">将当前完整对话整理为 Markdown 文件（<code>.md</code>），请选择导出方式：</p>
+        <div class="export-actions">
+          <button id="export-download-btn" type="button" class="btn btn-primary btn-block">直接下载到电脑 (.md)</button>
+          <button id="export-save-btn" type="button" class="btn btn-ghost btn-block">保存到成品目录 (exports)</button>
+        </div>
+        <div id="export-result-msg" class="export-result-msg hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="close-export-btn-2" type="button" class="btn btn-ghost">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 系统设置弹窗 -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h3>系统设置</h3>
+        <button id="close-settings-btn" type="button" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <div class="tabs-bar">
+        <button id="tab-sys-status-btn" type="button" class="tab-btn active">云电脑状态</button>
+        <button id="tab-sys-models-btn" type="button" class="tab-btn">模型设置</button>
+        <button id="tab-sys-passwd-btn" type="button" class="tab-btn">修改密码</button>
+        <button id="tab-sys-tools-btn" type="button" class="tab-btn">插件与 MCP</button>
+      </div>
+      <div class="modal-body files-modal-body">
+        <!-- 云电脑状态 -->
+        <div id="pane-sys-status">
+          <div class="pane-toolbar">
+            <span class="muted">本机资源与守护服务运行状态（只读监测）</span>
+            <button id="refresh-sys-status-btn" type="button" class="btn btn-ghost btn-sm">刷新</button>
+          </div>
+          <div id="sys-status-body">
+            <div class="muted">正在读取系统状态…</div>
+          </div>
+          <hr class="hud-divider" />
+          <div class="theme-setting-row">
+            <span class="field-label" style="margin:0;">界面外观主题</span>
+            <div class="theme-btn-group">
+              <button id="theme-light-btn" type="button" class="btn btn-ghost btn-sm">☀️ 浅色</button>
+              <button id="theme-dark-btn" type="button" class="btn btn-ghost btn-sm">🌙 深色</button>
+              <button id="theme-auto-btn" type="button" class="btn btn-ghost btn-sm">🖥️ 跟随系统</button>
+            </div>
+          </div>
+          <hr class="hud-divider" />
+          <label class="checkbox-row">
+            <input id="toggle-show-webos-project" type="checkbox" />
+            <span>在左侧项目栏中显示 <code id="sys-project-name-label">WebOS</code> 控制台源码目录（仅升级维护时建议勾选）</span>
+          </label>
+        </div>
+
+        <!-- 模型 / Orchestrator 设置 -->
+        <div id="pane-sys-models" class="hidden">
+          <div class="pane-toolbar">
+            <div>
+              <div style="font-weight:600;font-size:15px;">Orchestrator 设置</div>
+              <div class="muted" style="font-size:12px;margin-top:2px;">选择 Orchestrator 使用的模型。较强的规划模型搭配更快、更省的执行模型，可在更低 Token 消耗下保持高质量。</div>
+            </div>
+            <button id="orch-refresh-btn" type="button" class="btn btn-ghost btn-sm">刷新列表</button>
+          </div>
+
+          <div class="orch-card">
+            <div class="orch-row">
+              <div class="orch-row-info">
+                <div class="orch-row-title">规划模型</div>
+                <div class="orch-row-desc">负责拆解任务、做设计决策与审查结果，建议选择旗舰模型（如 Gemini Neon 高档）。</div>
+              </div>
+              <div class="orch-control-col">
+                <select id="orch-planner-select" class="select-input orch-select"></select>
+                <div id="orch-planner-slider-wrap" class="orch-slider-wrap hidden">
+                  <div class="orch-slider-head">
+                    <span>思考档位</span>
+                    <strong id="orch-planner-level-label" class="orch-level-badge">高档</strong>
+                  </div>
+                  <input id="orch-planner-slider" type="range" class="orch-slider" min="0" max="3" step="1" value="2" />
+                  <div id="orch-planner-ticks" class="orch-slider-ticks"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="orch-row">
+              <div class="orch-row-info">
+                <div class="orch-row-title">执行模型</div>
+                <div class="orch-row-desc">负责执行计划，包括检索、编辑、构建与测试，建议选择更快、更省的模型（如 Gemini Helium 中档）。</div>
+              </div>
+              <div class="orch-control-col">
+                <select id="orch-executor-select" class="select-input orch-select"></select>
+                <div id="orch-executor-slider-wrap" class="orch-slider-wrap hidden">
+                  <div class="orch-slider-head">
+                    <span>思考档位</span>
+                    <strong id="orch-executor-level-label" class="orch-level-badge">中档</strong>
+                  </div>
+                  <input id="orch-executor-slider" type="range" class="orch-slider" min="0" max="3" step="1" value="1" />
+                  <div id="orch-executor-ticks" class="orch-slider-ticks"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <label class="checkbox-row" style="margin-bottom:12px;">
+            <input id="orch-default-new-chat" type="checkbox" checked />
+            <span>以后新建对话时，默认自动使用 <strong>Orchestrator</strong> 模式（不影响当前正在聊的对话）</span>
+          </label>
+          <div class="orch-actions">
+            <button id="orch-save-btn" type="button" class="btn btn-primary">保存设置</button>
+          </div>
+          <div id="orch-msg" class="hidden"></div>
+
+          <hr class="hud-divider" style="margin:18px 0;" />
+
+          <div class="pane-toolbar">
+            <div>
+              <div style="font-weight:600;font-size:15px;">API 密钥（Google AI Studio）</div>
+              <div class="muted" style="font-size:12px;margin-top:2px;">
+                添加 <a href="https://aistudio.google.com/app/api-keys" target="_blank" rel="noopener noreferrer" style="color:var(--primary);">Google AI Studio API Key</a>，可在账号套餐额度不足时按 API 价格继续使用 Gemini 模型。
+              </div>
+            </div>
+            <span id="apikey-provider-badge" class="svc-badge ok">当前：Google 账号套餐</span>
+          </div>
+
+          <div class="orch-card">
+            <div class="orch-row">
+              <div class="orch-row-info">
+                <div class="orch-row-title">Gemini API 密钥</div>
+                <div id="apikey-status-text" class="orch-row-desc">正在读取状态…</div>
+              </div>
+              <div class="apikey-input-group">
+                <input
+                  id="apikey-input"
+                  type="password"
+                  class="text-input"
+                  placeholder="粘贴你的 AIza... 密钥"
+                  autocomplete="off"
+                />
+                <div class="apikey-btns">
+                  <button id="apikey-save-btn" type="button" class="btn btn-primary btn-sm">保存密钥</button>
+                  <button id="apikey-clear-btn" type="button" class="btn btn-ghost btn-sm btn-danger-text">清除密钥</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="orch-row">
+              <div class="orch-row-info">
+                <div class="orch-row-title">计费来源切换</div>
+                <div class="orch-row-desc">平时建议保持「Google 账号套餐」；额度紧张时可一键切到「API 密钥」，恢复后再切回。</div>
+              </div>
+              <div class="apikey-mode-btns">
+                <button id="provider-account-btn" type="button" class="btn btn-ghost btn-sm">Google 账号套餐</button>
+                <button id="provider-gemini-btn" type="button" class="btn btn-ghost btn-sm">API 密钥计费</button>
+              </div>
+            </div>
+          </div>
+          <div id="apikey-msg" class="hidden"></div>
+        </div>
+
+        <!-- 修改密码 -->
+        <div id="pane-sys-passwd" class="hidden">
+          <form id="change-passwd-form" class="settings-form">
+            <div>
+              <label for="cur-passwd-input" class="field-label">当前登录密码</label>
+              <input id="cur-passwd-input" type="password" class="text-input" autocomplete="current-password" required />
+            </div>
+            <div>
+              <label for="new-passwd-input" class="field-label">新密码（至少 6 位）</label>
+              <input id="new-passwd-input" type="password" class="text-input" autocomplete="new-password" minlength="6" required />
+            </div>
+            <div>
+              <label for="confirm-passwd-input" class="field-label">再次输入新密码</label>
+              <input id="confirm-passwd-input" type="password" class="text-input" autocomplete="new-password" minlength="6" required />
+            </div>
+            <div id="change-passwd-msg" class="hidden"></div>
+            <div>
+              <button id="change-passwd-submit" type="submit" class="btn btn-primary">确认修改密码</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- 插件与 MCP -->
+        <div id="pane-sys-tools" class="hidden">
+          <div class="pane-toolbar">
+            <span class="muted">当前 Antigravity CLI 已安装的插件与 MCP 服务</span>
+            <button id="refresh-sys-tools-btn" type="button" class="btn btn-ghost btn-sm">刷新</button>
+          </div>
+          <div id="sys-tools-body">
+            <div class="muted">正在查询插件与 MCP 列表…</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="close-settings-btn-2" type="button" class="btn btn-primary">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新建项目弹窗 -->
+  <div id="new-project-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>新建项目</h3>
+        <button id="close-new-project-btn" type="button" class="icon-btn" aria-label="关闭">✕</button>
+      </div>
+      <form id="new-project-form" class="modal-body settings-form">
+        <div>
+          <label for="new-project-name-input" class="field-label">项目名称（将在云电脑 workspace 下创建同名文件夹）</label>
+          <input
+            id="new-project-name-input"
+            type="text"
+            class="text-input"
+            placeholder="例如：写作助手、小红书工具、my-app"
+            maxlength="64"
+            required
+          />
+          <div class="usage-meta" style="margin-top:6px;">
+            创建路径：<code id="new-project-path-preview">~/workspace/…</code>
+          </div>
+        </div>
+        <label class="checkbox-row">
+          <input id="new-project-auto-chat" type="checkbox" checked />
+          <span>创建项目后，立即在该项目下新建一个对话</span>
+        </label>
+        <div id="new-project-error" class="error-text hidden" style="margin-top:0;"></div>
+        <div class="modal-footer" style="padding:12px 0 0;border-top:1px solid var(--border);">
+          <button id="close-new-project-btn-2" type="button" class="btn btn-ghost">取消</button>
+          <button id="new-project-submit" type="submit" class="btn btn-primary">创建项目</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 悬浮监控小窗（可拖动 / 靠左 / 靠右 / 最小化） -->
+  <div id="hud-widget" class="hud-widget hidden" aria-label="监控悬浮小窗">
+    <div id="hud-drag-handle" class="hud-header" title="按住此处拖动小窗位置">
+      <div class="hud-tabs">
+        <button id="hud-tab-quota" type="button" class="hud-tab active">账号额度</button>
+        <button id="hud-tab-stats" type="button" class="hud-tab">会话统计</button>
+      </div>
+      <div class="hud-win-btns">
+        <button id="hud-dock-left-btn" type="button" class="hud-icon-btn" title="靠左停靠">⇤</button>
+        <button id="hud-dock-right-btn" type="button" class="hud-icon-btn" title="靠右停靠">⇥</button>
+        <button id="hud-min-btn" type="button" class="hud-icon-btn" title="最小化为胶囊">—</button>
+        <button id="hud-close-btn" type="button" class="hud-icon-btn" title="隐藏小窗">✕</button>
+      </div>
+    </div>
+
+    <div id="hud-pane-quota" class="hud-body">
+      <div class="hud-section-head">
+        <span id="hud-quota-title">账号额度</span>
+        <button id="hud-quota-refresh-btn" type="button" class="hud-icon-btn" title="刷新额度">↻</button>
+      </div>
+      <div id="hud-quota-content" class="hud-content">
+        <div class="muted" style="font-size:12px;">正在读取账号额度…</div>
+      </div>
+    </div>
+
+    <div id="hud-pane-stats" class="hud-body hidden">
+      <div class="hud-section-head">
+        <span>会话统计</span>
+        <button id="hud-stats-refresh-btn" type="button" class="hud-icon-btn" title="刷新统计">↻</button>
+      </div>
+      <div id="hud-stats-content" class="hud-content">
+        <div class="muted" style="font-size:12px;">打开任意对话即可查看会话统计</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 最小化悬浮胶囊 -->
+  <div id="hud-pill" class="hud-pill hidden" title="点击展开监控小窗（也可拖动位置）">
+    <span class="hud-pill-dot"></span>
+    <span id="hud-pill-text">监控小窗</span>
+    <span class="hud-pill-expand">⤢</span>
+  </div>
+
+  <script src="./markdown.js?v=1.8.1"></script>
+  <script src="./app.js?v=1.8.1"></script>
+</body>
+</html>
