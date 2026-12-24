@@ -15,7 +15,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=1.9.0" />
+  <link rel="stylesheet" href="./styles.css?v=1.10.0" />
 </head>
 <body>
   <!-- 登录页 / 未初始化提示 -->
@@ -323,6 +323,7 @@
       <div class="tabs-bar">
         <button id="tab-sys-status-btn" type="button" class="tab-btn active">云电脑状态</button>
         <button id="tab-sys-models-btn" type="button" class="tab-btn">模型设置</button>
+        <button id="tab-sys-remote-btn" type="button" class="tab-btn">手机远程控制</button>
         <button id="tab-sys-passwd-btn" type="button" class="tab-btn">修改密码</button>
         <button id="tab-sys-tools-btn" type="button" class="tab-btn">插件与 MCP</button>
       </div>
@@ -456,6 +457,64 @@
           <div id="apikey-msg" class="hidden"></div>
         </div>
 
+        <!-- 手机远程控制 (Antigravity Remote Control) -->
+        <div id="pane-sys-remote" class="hidden">
+          <div class="pane-toolbar">
+            <div>
+              <div style="font-weight:600;font-size:15px;">手机远程控制（Antigravity Mobile / Web）</div>
+              <div class="muted" style="font-size:12px;margin-top:2px;">开启后，可将本机上线为 24 小时在线的 Antigravity 主机，直接用手机版 Antigravity APP 远程操作。</div>
+            </div>
+            <div class="pane-toolbar-actions">
+              <span id="rc-status-badge" class="svc-badge bad">读取中…</span>
+              <button id="rc-refresh-btn" type="button" class="btn btn-ghost btn-sm">刷新</button>
+            </div>
+          </div>
+
+          <div class="orch-card">
+            <div class="orch-row">
+              <div class="orch-row-info">
+                <div class="orch-row-title">连接状态与账号</div>
+                <div id="rc-meta-text" class="orch-row-desc">正在查询远程控制守护服务状态…</div>
+              </div>
+              <a
+                href="https://antigravity.google.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-ghost btn-sm"
+              >打开官方控制台 ↗</a>
+            </div>
+
+            <div class="orch-row">
+              <div class="orch-row-info">
+                <div class="orch-row-title">设备显示名称</div>
+                <div class="orch-row-desc">在手机 APP 和网页控制台的设备列表中看到的名称，可随时修改并重新应用。</div>
+              </div>
+              <div class="apikey-input-group">
+                <input
+                  id="rc-name-input"
+                  type="text"
+                  class="text-input"
+                  placeholder="例如：Antigravity WebOS"
+                  maxlength="64"
+                />
+                <div class="apikey-btns">
+                  <button id="rc-start-btn" type="button" class="btn btn-primary btn-sm">开启 / 应用名称</button>
+                  <button id="rc-stop-btn" type="button" class="btn btn-ghost btn-sm btn-danger-text">停止远程控制</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="rc-msg" class="hidden"></div>
+
+          <div class="notice" style="margin-top:12px;background:var(--surface-alt);border:1px solid var(--border);color:var(--text-muted);">
+            <strong style="color:var(--text);">📱 手机连接方式：</strong>
+            <div style="margin-top:4px;">1. 在手机上打开官方 <strong>Antigravity Mobile</strong> APP（或电脑浏览器打开 <code>antigravity.google.com</code>）；</div>
+            <div>2. 登录与本机相同的 Google 账号；</div>
+            <div>3. 在顶部设备列表（All devices）中选择上方设置的设备名即可直接操控。</div>
+          </div>
+        </div>
+
         <!-- 修改密码 -->
         <div id="pane-sys-passwd" class="hidden">
           <form id="change-passwd-form" class="settings-form">
@@ -573,7 +632,7 @@
     <span class="hud-pill-expand">⤢</span>
   </div>
 
-  <script src="./markdown.js?v=1.9.0"></script>
-  <script src="./app.js?v=1.9.0"></script>
+  <script src="./markdown.js?v=1.10.0"></script>
+  <script src="./app.js?v=1.10.0"></script>
 </body>
 </html>

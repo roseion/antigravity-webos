@@ -240,12 +240,21 @@
     closeSettingsBtn2: document.getElementById('close-settings-btn-2'),
     tabSysStatusBtn: document.getElementById('tab-sys-status-btn'),
     tabSysModelsBtn: document.getElementById('tab-sys-models-btn'),
+    tabSysRemoteBtn: document.getElementById('tab-sys-remote-btn'),
     tabSysPasswdBtn: document.getElementById('tab-sys-passwd-btn'),
     tabSysToolsBtn: document.getElementById('tab-sys-tools-btn'),
     paneSysStatus: document.getElementById('pane-sys-status'),
     paneSysModels: document.getElementById('pane-sys-models'),
+    paneSysRemote: document.getElementById('pane-sys-remote'),
     paneSysPasswd: document.getElementById('pane-sys-passwd'),
     paneSysTools: document.getElementById('pane-sys-tools'),
+    rcStatusBadge: document.getElementById('rc-status-badge'),
+    rcRefreshBtn: document.getElementById('rc-refresh-btn'),
+    rcMetaText: document.getElementById('rc-meta-text'),
+    rcNameInput: document.getElementById('rc-name-input'),
+    rcStartBtn: document.getElementById('rc-start-btn'),
+    rcStopBtn: document.getElementById('rc-stop-btn'),
+    rcMsg: document.getElementById('rc-msg'),
     orchRefreshBtn: document.getElementById('orch-refresh-btn'),
     orchPlannerSelect: document.getElementById('orch-planner-select'),
     orchPlannerSliderWrap: document.getElementById('orch-planner-slider-wrap'),
@@ -1818,25 +1827,113 @@
   function switchSettingsTab(tab) {
     const isStatus = tab === 'status';
     const isModels = tab === 'models';
+    const isRemote = tab === 'remote';
     const isPasswd = tab === 'passwd';
     const isTools = tab === 'tools';
     el.tabSysStatusBtn.classList.toggle('active', isStatus);
     el.tabSysModelsBtn.classList.toggle('active', isModels);
+    el.tabSysRemoteBtn.classList.toggle('active', isRemote);
     el.tabSysPasswdBtn.classList.toggle('active', isPasswd);
     el.tabSysToolsBtn.classList.toggle('active', isTools);
     el.paneSysStatus.classList.toggle('hidden', !isStatus);
     el.paneSysModels.classList.toggle('hidden', !isModels);
+    el.paneSysRemote.classList.toggle('hidden', !isRemote);
     el.paneSysPasswd.classList.toggle('hidden', !isPasswd);
     el.paneSysTools.classList.toggle('hidden', !isTools);
     if (isStatus) loadSystemStatus();
     else if (isModels) {
       loadOrchestratorSettings(false);
       loadApiKeyStatus();
-    }
-    else if (isTools) loadSystemTools(false);
-    else {
+    } else if (isRemote) {
+      loadRemoteControlStatus();
+    } else if (isTools) {
+      loadSystemTools(false);
+    } else {
       el.changePasswdMsg.classList.add('hidden');
       el.curPasswdInput.focus();
+    }
+  }
+
+  function renderRemoteControlState(st) {
+    const active = Boolean(st?.active);
+    el.rcStatusBadge.className = `svc-badge ${active ? 'ok' : 'bad'}`;
+    el.rcStatusBadge.textContent = active ? '运行中（在线）' : '已停止';
+
+    const parts = [];
+    if (st?.instanceName) parts.push(`设备名：${st.instanceName}`);
+    if (st?.signedInAs) parts.push(`账号：${st.signedInAs}`);
+    if (active && st?.activeSince) parts.push(`启动于：${st.activeSince}`);
+    el.rcMetaText.textContent = parts.length
+      ? parts.join(' · ')
+      : active
+        ? '远程控制后台服务运行中'
+        : '当前未开启手机远程控制守护服务';
+
+    if (st?.instanceName) {
+      el.rcNameInput.value = st.instanceName;
+    }
+    el.rcStartBtn.textContent = active ? '更新设备名 / 重启' : '开启远程控制';
+    el.rcStopBtn.disabled = !active;
+  }
+
+  async function loadRemoteControlStatus() {
+    el.rcMsg.className = 'hidden';
+    el.rcMsg.textContent = '';
+    try {
+      const st = await api('/api/remote-control/status');
+      renderRemoteControlState(st);
+    } catch (err) {
+      el.rcStatusBadge.className = 'svc-badge bad';
+      el.rcStatusBadge.textContent = '查询失败';
+      el.rcMetaText.textContent = err.message;
+    }
+  }
+
+  async function handleStartRemoteControl() {
+    el.rcMsg.className = 'hidden';
+    el.rcStartBtn.disabled = true;
+    el.rcStopBtn.disabled = true;
+    try {
+      const name = el.rcNameInput.value.trim();
+      const st = await api('/api/remote-control/start', {
+        method: 'POST',
+        body: JSON.stringify({ name }),
+      });
+      renderRemoteControlState(st);
+      el.rcMsg.className = 'export-result-msg';
+      el.rcMsg.textContent = st.active
+        ? `手机远程控制已在线！在手机 APP 设备列表中查找「${st.instanceName || name}」即可连接。`
+        : '已提交启动指令，请稍候点击刷新查看状态。';
+      showToast('手机远程控制已开启');
+    } catch (err) {
+      el.rcMsg.className = 'export-result-msg error';
+      el.rcMsg.textContent = err.message;
+    } finally {
+      el.rcStartBtn.disabled = false;
+      await loadRemoteControlStatus();
+    }
+  }
+
+  async function handleStopRemoteControl() {
+    if (!window.confirm('确定要停止手机远程控制服务吗？（停止后不影响网页版 WebOS 使用）')) return;
+    el.rcMsg.className = 'hidden';
+    el.rcStartBtn.disabled = true;
+    el.rcStopBtn.disabled = true;
+    try {
+      const st = await api('/api/remote-control/stop', {
+        method: 'POST',
+        body: '{}',
+      });
+      renderRemoteControlState(st);
+      el.rcMsg.className = 'export-result-msg';
+      el.rcMsg.textContent = '已停止手机远程控制守护服务。';
+      showToast('手机远程控制已停止');
+    } catch (err) {
+      el.rcMsg.className = 'export-result-msg error';
+      el.rcMsg.textContent = err.message;
+    } finally {
+      el.rcStartBtn.disabled = false;
+      await loadRemoteControlStatus();
     }
   }
 
@@ -3311,8 +3408,12 @@
   });
   el.tabSysStatusBtn.addEventListener('click', () => switchSettingsTab('status'));
   el.tabSysModelsBtn.addEventListener('click', () => switchSettingsTab('models'));
+  el.tabSysRemoteBtn.addEventListener('click', () => switchSettingsTab('remote'));
   el.tabSysPasswdBtn.addEventListener('click', () => switchSettingsTab('passwd'));
   el.tabSysToolsBtn.addEventListener('click', () => switchSettingsTab('tools'));
+  el.rcRefreshBtn.addEventListener('click', loadRemoteControlStatus);
+  el.rcStartBtn.addEventListener('click', handleStartRemoteControl);
+  el.rcStopBtn.addEventListener('click', handleStopRemoteControl);
   el.orchRefreshBtn.addEventListener('click', () => loadOrchestratorSettings(true));
   el.orchPlannerSelect.addEventListener('change', () => syncOrchSlider('planner', 'high'));
   el.orchExecutorSelect.addEventListener('change', () => syncOrchSlider('executor', 'medium'));

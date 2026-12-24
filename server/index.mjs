@@ -55,6 +55,11 @@ import {
   setModelProvider,
   readModelProvider,
 } from './apikey.mjs';
+import {
+  getRemoteControlStatus,
+  startRemoteControl,
+  stopRemoteControl,
+} from './remote-control.mjs';
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -225,7 +230,7 @@ async function handleApi(req, res, url) {
 
   // --- Public endpoints ---
   if (method === 'GET' && pathname === '/api/health') {
-    sendJson(res, 200, { ok: true, version: '1.9.0', uptime: Math.floor(process.uptime()) });
+    sendJson(res, 200, { ok: true, version: '1.10.0', uptime: Math.floor(process.uptime()) });
     return;
   }
 
@@ -311,6 +316,36 @@ async function handleApi(req, res, url) {
     const forceRefresh = searchParams.get('refresh') === '1';
     const tools = await getAgyTools(forceRefresh);
     sendJson(res, 200, tools);
+    return;
+  }
+
+  // --- Mobile / Web Remote Control (agy remote-control) ---
+  if (method === 'GET' && pathname === '/api/remote-control/status') {
+    const status = await getRemoteControlStatus();
+    sendJson(res, 200, status);
+    return;
+  }
+
+  if (method === 'POST' && pathname === '/api/remote-control/start') {
+    const body = await readJsonBody(req);
+    try {
+      const status = await startRemoteControl(body.name || '');
+      console.log(`[API] POST /api/remote-control/start -> 200 (active=${status.active})`);
+      sendJson(res, 200, { ok: true, ...status });
+    } catch (err) {
+      sendJson(res, err?.statusCode || 500, { error: err?.message || '启动手机远程控制失败。' });
+    }
+    return;
+  }
+
+  if (method === 'POST' && pathname === '/api/remote-control/stop') {
+    try {
+      const status = await stopRemoteControl();
+      console.log(`[API] POST /api/remote-control/stop -> 200 (active=${status.active})`);
+      sendJson(res, 200, { ok: true, ...status });
+    } catch (err) {
+      sendJson(res, err?.statusCode || 500, { error: err?.message || '停止手机远程控制失败。' });
+    }
     return;
   }
 
