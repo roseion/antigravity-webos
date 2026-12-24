@@ -225,7 +225,7 @@ async function handleApi(req, res, url) {
 
   // --- Public endpoints ---
   if (method === 'GET' && pathname === '/api/health') {
-    sendJson(res, 200, { ok: true, version: '1.8.1', uptime: Math.floor(process.uptime()) });
+    sendJson(res, 200, { ok: true, version: '1.9.0', uptime: Math.floor(process.uptime()) });
     return;
   }
 

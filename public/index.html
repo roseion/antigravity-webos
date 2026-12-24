@@ -15,7 +15,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=1.8.1" />
+  <link rel="stylesheet" href="./styles.css?v=1.9.0" />
 </head>
 <body>
   <!-- 登录页 / 未初始化提示 -->
@@ -168,13 +168,14 @@
 
       <!-- 底部输入区 -->
       <footer class="composer">
+        <div id="composer-attachments" class="composer-attachments hidden"></div>
         <div class="composer-inner">
           <input id="chat-file-input" type="file" multiple class="hidden" />
           <button
             id="chat-upload-btn"
             type="button"
             class="btn btn-ghost composer-upload-btn"
-            title="上传文件并将路径插入对话框"
+            title="上传文件并预览附件"
             disabled
           >📎 上传</button>
           <textarea
@@ -187,7 +188,7 @@
           <button id="send-btn" type="button" class="btn btn-primary composer-btn" disabled>发送</button>
           <button id="stop-btn" type="button" class="btn btn-danger composer-btn hidden">停止</button>
         </div>
-        <div class="composer-hint">按 Enter 发送，Shift + Enter 换行；支持点击「📎 上传」或直接粘贴截图自动插入路径</div>
+        <div class="composer-hint">按 Enter 发送，Shift + Enter 换行；支持点击「📎 上传」或直接 Ctrl+V 粘贴截图并预览缩略图</div>
       </footer>
     </main>
   </div>
@@ -572,7 +573,7 @@
     <span class="hud-pill-expand">⤢</span>
   </div>
 
-  <script src="./markdown.js?v=1.8.1"></script>
-  <script src="./app.js?v=1.8.1"></script>
+  <script src="./markdown.js?v=1.9.0"></script>
+  <script src="./app.js?v=1.9.0"></script>
 </body>
 </html>

@@ -125,6 +125,7 @@
     quotaData: null,
     hudQuotaTimer: null,
     orchFamilies: [],
+    pendingAttachments: [],
   };
 
   const el = {
@@ -181,6 +182,7 @@
     messagesList: document.getElementById('messages-list'),
     permissionArea: document.getElementById('permission-area'),
 
+    composerAttachments: document.getElementById('composer-attachments'),
     chatFileInput: document.getElementById('chat-file-input'),
     chatUploadBtn: document.getElementById('chat-upload-btn'),
     promptInput: document.getElementById('prompt-input'),
@@ -918,6 +920,156 @@
     }
   }
 
+  function isImagePath(p) {
+    return /\.(png|jpe?g|gif|webp|bmp)$/i.test(String(p || '').trim());
+  }
+
+  function resolvePreviewUrlForPath(agentPath) {
+    const p = String(agentPath || '').trim();
+    if (!p) return '';
+    const cfg = state.uiConfig || {};
+
+    if (cfg.uploadsDir && p.startsWith(cfg.uploadsDir + '/')) {
+      const rest = p.slice(cfg.uploadsDir.length + 1);
+      if (rest && !rest.includes('/')) {
+        return `${BASE}/api/uploads/raw/${encodeURIComponent(rest)}`;
+      }
+    }
+    const uploadsMatch = p.match(/^\/home\/[^/]+\/uploads\/([^/]+)$/);
+    if (uploadsMatch) {
+      return `${BASE}/api/uploads/raw/${encodeURIComponent(uploadsMatch[1])}`;
+    }
+
+    if (cfg.exportsDir && p.startsWith(cfg.exportsDir + '/')) {
+      const rest = p.slice(cfg.exportsDir.length + 1);
+      if (rest && !rest.includes('/')) {
+        return `${BASE}/api/exports/download/${encodeURIComponent(rest)}?inline=1`;
+      }
+    }
+    if (cfg.hasGdrive && cfg.gdriveDir && p.startsWith(cfg.gdriveDir + '/')) {
+      const sub = p.slice(cfg.gdriveDir.length + 1);
+      if (sub) {
+        return `${BASE}/api/browse/preview?root=gdrive&sub=${encodeURIComponent(sub)}`;
+      }
+    }
+    if (cfg.workspaceRoot && p.startsWith(cfg.workspaceRoot + '/')) {
+      const sub = p.slice(cfg.workspaceRoot.length + 1);
+      if (sub) {
+        return `${BASE}/api/browse/preview?root=workspace&sub=${encodeURIComponent(sub)}`;
+      }
+    }
+    return '';
+  }
+
+  function renderComposerAttachments() {
+    const list = state.pendingAttachments || [];
+    if (!list.length) {
+      el.composerAttachments.innerHTML = '';
+      el.composerAttachments.classList.add('hidden');
+      return;
+    }
+
+    el.composerAttachments.classList.remove('hidden');
+    el.composerAttachments.innerHTML = list
+      .map((att) => {
+        if (att.isImage && att.previewUrl) {
+          return `
+            <div class="att-img-card" title="${window.escapeHtml(att.name)}">
+              <img
+                class="att-img-thumb"
+                src="${window.escapeHtml(att.previewUrl)}"
+                alt="${window.escapeHtml(att.name)}"
+                data-att-preview-url="${window.escapeHtml(att.previewUrl)}"
+                data-att-preview-name="${window.escapeHtml(att.name)}"
+              />
+              <button type="button" class="att-remove-btn" data-att-remove="${window.escapeHtml(att.id)}" title="移除附件">×</button>
+            </div>
+          `;
+        }
+        const icon = att.isDir ? '📁' : '📄';
+        return `
+          <div class="att-file-chip" title="${window.escapeHtml(att.agentPath)}">
+            <span>${icon}</span>
+            <span class="att-file-name">${window.escapeHtml(att.name)}</span>
+            <button type="button" class="att-remove-btn" data-att-remove="${window.escapeHtml(att.id)}" title="移除附件">×</button>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  function addPendingAttachment(agentPath, opts = {}) {
+    const cleanPath = String(agentPath || '').trim();
+    if (!cleanPath) return;
+    if (!state.currentSession) {
+      navigator.clipboard?.writeText(cleanPath).catch(() => {});
+      showToast(`已复制路径（请先选择或新建对话后再添加）：${cleanPath}`);
+      return;
+    }
+    if (state.pendingAttachments.some((a) => a.agentPath === cleanPath)) {
+      el.promptInput.focus();
+      return;
+    }
+    const name = opts.name || cleanPath.split('/').pop() || cleanPath;
+    const isImage = opts.isImage !== undefined ? Boolean(opts.isImage) : isImagePath(cleanPath);
+    const previewUrl = opts.previewUrl || (isImage ? resolvePreviewUrlForPath(cleanPath) : '');
+    state.pendingAttachments.push({
+      id: `att_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      agentPath: cleanPath,
+      name,
+      isImage,
+      isDir: Boolean(opts.isDir),
+      previewUrl,
+    });
+    renderComposerAttachments();
+    el.promptInput.focus();
+  }
+
+  function renderUserBubbleHtml(rawText) {
+    const lines = String(rawText || '').split(/\r?\n/);
+    const images = [];
+    const textLines = [];
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (trimmed && !trimmed.includes(' ') && isImagePath(trimmed)) {
+        const previewUrl = resolvePreviewUrlForPath(trimmed);
+        if (previewUrl) {
+          images.push({
+            url: previewUrl,
+            name: trimmed.split('/').pop() || trimmed,
+            path: trimmed,
+          });
+          continue;
+        }
+      }
+      textLines.push(line);
+    }
+
+    const imgGridHtml = images.length
+      ? `<div class="msg-img-grid">${images
+          .map(
+            (img) => `
+              <img
+                class="msg-img-thumb"
+                src="${window.escapeHtml(img.url)}"
+                alt="${window.escapeHtml(img.name)}"
+                title="点击查看大图：${window.escapeHtml(img.name)}"
+                loading="lazy"
+                data-msg-img-url="${window.escapeHtml(img.url)}"
+                data-msg-img-name="${window.escapeHtml(img.name)}"
+                onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'msg-img-fallback',textContent:'🖼️ '+this.alt}))"
+              />
+            `
+          )
+          .join('')}</div>`
+      : '';
+
+    const cleanText = textLines.join('\n').trim();
+    const textHtml = cleanText ? `<div class="msg-user-text">${window.escapeHtml(cleanText)}</div>` : '';
+    return `${imgGridHtml}${textHtml || (!imgGridHtml ? window.escapeHtml(rawText || '') : '')}`;
+  }
+
   function renderMessages(messages, forceScroll = false) {
     const shouldScroll = forceScroll || isNearBottom();
     if (!messages.length) {
@@ -928,7 +1080,7 @@
     const html = messages
       .map((m) => {
         if (m.role === 'user') {
-          return `<div class="msg-row user"><div class="msg-bubble-user">${window.escapeHtml(m.text || '')}</div></div>`;
+          return `<div class="msg-row user"><div class="msg-bubble-user">${renderUserBubbleHtml(m.text || '')}</div></div>`;
         }
         const partsHtml = (m.parts || [])
           .map((p) => {
@@ -1212,11 +1364,19 @@
 
   async function sendPrompt() {
     if (!state.currentSession || state.currentSession.running) return;
-    const text = el.promptInput.value.trim();
-    if (!text) return;
+    const rawInputText = el.promptInput.value.trim();
+    const attachments = [...(state.pendingAttachments || [])];
+    if (!rawInputText && !attachments.length) return;
+
+    const attachmentLines = attachments.map((a) => a.agentPath).join('\n');
+    const text = attachmentLines && rawInputText
+      ? `${attachmentLines}\n${rawInputText}`
+      : attachmentLines || rawInputText;
 
     el.promptInput.value = '';
     autoResizeTextarea();
+    state.pendingAttachments = [];
+    renderComposerAttachments();
 
     // Optimistic user message display
     if (!Array.isArray(state.currentSession.messages)) state.currentSession.messages = [];
@@ -1237,13 +1397,15 @@
         body: JSON.stringify({ text, cwd: state.currentSession.cwd || '' }),
       });
     } catch (err) {
-      // Roll back optimistic message and restore composer text so nothing is lost
+      // Roll back optimistic message and restore composer text + attachments so nothing is lost
       state.currentSession.messages = state.currentSession.messages.filter((m) => m.id !== optimisticMsg.id);
       state.currentSession.running = false;
       renderMessages(state.currentSession.messages, false);
       updateComposerState(false);
-      el.promptInput.value = text;
+      el.promptInput.value = rawInputText;
       autoResizeTextarea();
+      state.pendingAttachments = attachments;
+      renderComposerAttachments();
       showToast(err.message, true);
     }
   }
@@ -1358,18 +1520,8 @@
     return data;
   }
 
-  function insertPathToComposer(agentPath) {
-    if (!agentPath) return;
-    if (!state.currentSession) {
-      navigator.clipboard?.writeText(agentPath).catch(() => {});
-      showToast(`已复制路径（请先选择或新建对话后再粘贴）：${agentPath}`);
-      return;
-    }
-    const cur = el.promptInput.value;
-    const prefix = cur && !cur.endsWith('\n') ? '\n' : '';
-    el.promptInput.value = `${cur}${prefix}${agentPath}\n`;
-    autoResizeTextarea();
-    el.promptInput.focus();
+  function insertPathToComposer(agentPath, opts = {}) {
+    addPendingAttachment(agentPath, opts);
   }
 
   async function handleChatFilesUpload(fileList) {
@@ -1381,16 +1533,23 @@
     try {
       for (let i = 0; i < files.length; i++) {
         el.chatUploadBtn.textContent = `上传中 ${i + 1}/${files.length}`;
-        const res = await uploadSingleFile(files[i]);
+        const f = files[i];
+        const res = await uploadSingleFile(f);
         const uploadsRoot = state.uiConfig?.uploadsDir || '~/uploads';
         const agentPath = res.agent_path || (res.name ? `${uploadsRoot}/${res.name}` : '');
         if (agentPath) {
-          insertPathToComposer(agentPath);
+          const isImg = Boolean(f.type?.startsWith('image/')) || isImagePath(agentPath);
+          const previewUrl = res.name ? `${BASE}/api/uploads/raw/${encodeURIComponent(res.name)}` : '';
+          addPendingAttachment(agentPath, {
+            name: f.name || res.name || agentPath.split('/').pop(),
+            isImage: isImg,
+            previewUrl,
+          });
           uploadedPaths.push(agentPath);
         }
       }
       if (uploadedPaths.length) {
-        showToast(`已上传 ${uploadedPaths.length} 个文件并插入路径到输入框`);
+        showToast(`已添加 ${uploadedPaths.length} 个附件，输入说明后即可发送`);
       }
     } catch (err) {
       showToast(`上传失败：${err.message}`, true);
@@ -2774,6 +2933,11 @@
   });
 
   el.messagesList.addEventListener('click', (e) => {
+    const msgImg = e.target.closest('img[data-msg-img-url]');
+    if (msgImg) {
+      openPreviewModal(msgImg.dataset.msgImgName || '图片预览', msgImg.dataset.msgImgUrl);
+      return;
+    }
     const btn = e.target.closest('.copy-code-btn');
     if (!btn) return;
     const code = btn.closest('.code-block')?.querySelector('code')?.textContent || '';
@@ -2786,6 +2950,20 @@
       },
       () => showToast('复制失败，请手动选中复制', true)
     );
+  });
+
+  el.composerAttachments.addEventListener('click', (e) => {
+    const rmBtn = e.target.closest('button[data-att-remove]');
+    if (rmBtn) {
+      const id = rmBtn.dataset.attRemove;
+      state.pendingAttachments = state.pendingAttachments.filter((a) => a.id !== id);
+      renderComposerAttachments();
+      return;
+    }
+    const thumb = e.target.closest('img[data-att-preview-url]');
+    if (thumb) {
+      openPreviewModal(thumb.dataset.attPreviewName || '图片预览', thumb.dataset.attPreviewUrl);
+    }
   });
 
   el.promptInput.addEventListener('input', autoResizeTextarea);
@@ -2946,7 +3124,7 @@
   el.refreshBrowseBtn.addEventListener('click', () => loadBrowseDir(state.browseRoot, state.browseSub));
   el.browseInsertDirBtn.addEventListener('click', () => {
     if (!state.browseDisplayPath) return;
-    insertPathToComposer(state.browseDisplayPath);
+    insertPathToComposer(state.browseDisplayPath, { isDir: true });
     closeFilesModal();
   });
   el.browseBreadcrumbs.addEventListener('click', (e) => {
