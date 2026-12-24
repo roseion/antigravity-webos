@@ -381,6 +381,9 @@
   async function showAppView() {
     el.authView.classList.add('hidden');
     el.appView.classList.remove('hidden');
+    // Guard against browser password-manager autofilling username (e.g. "admin") into the search box
+    el.sessionSearchInput.value = '';
+    state.sessionSearch = '';
     await Promise.all([loadWorkspaces(), loadSessions()]);
     connectWs();
     initHudWidget();
@@ -2824,6 +2827,12 @@
   el.emptyNewProjectBtn.addEventListener('click', openNewProjectModal);
   el.newSessionBtn.addEventListener('click', () => createNewSession());
   el.refreshSessionsBtn.addEventListener('click', () => Promise.all([loadWorkspaces(), loadSessions()]));
+  el.sessionSearchInput.addEventListener('focus', () => {
+    el.sessionSearchInput.removeAttribute('readonly');
+  });
+  el.sessionSearchInput.addEventListener('pointerdown', () => {
+    el.sessionSearchInput.removeAttribute('readonly');
+  });
   el.sessionSearchInput.addEventListener('input', () => {
     state.sessionSearch = el.sessionSearchInput.value;
     renderSessionsList();

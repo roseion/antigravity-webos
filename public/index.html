@@ -15,7 +15,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=1.10.0" />
+  <link rel="stylesheet" href="./styles.css?v=1.10.1" />
 </head>
 <body>
   <!-- 登录页 / 未初始化提示 -->
@@ -87,9 +87,15 @@
       <div class="sessions-search-box">
         <input
           id="session-search-input"
+          name="webos_filter_query"
           type="search"
           class="text-input search-input"
           placeholder="搜索项目或对话…"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          readonly
         />
       </div>
 
@@ -632,7 +638,7 @@
     <span class="hud-pill-expand">⤢</span>
   </div>
 
-  <script src="./markdown.js?v=1.10.0"></script>
-  <script src="./app.js?v=1.10.0"></script>
+  <script src="./markdown.js?v=1.10.1"></script>
+  <script src="./app.js?v=1.10.1"></script>
 </body>
 </html>
