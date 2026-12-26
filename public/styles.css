@@ -188,6 +188,7 @@ code {
 /* Auth View */
 .auth-view {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -272,6 +273,7 @@ code {
 .app-layout {
   display: flex;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   position: relative;
 }
@@ -544,6 +546,11 @@ code {
 }
 
 .mobile-menu-btn {
+  flex-shrink: 0;
+}
+
+.topbar-toggle-btn {
+  display: none;
   flex-shrink: 0;
 }
 
@@ -960,6 +967,7 @@ code {
 .prompt-input {
   flex: 1;
   resize: none;
+  height: 40px;
   min-height: 40px;
   max-height: 180px;
   border: 1px solid var(--border);
@@ -967,8 +975,14 @@ code {
   padding: 9px 12px;
   font-size: 14px;
   font-family: inherit;
-  line-height: 1.5;
+  line-height: 20px;
   outline: none;
+}
+
+.prompt-input::placeholder {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .prompt-input:focus {
@@ -1347,6 +1361,48 @@ code {
 
 .file-row.dir-row:hover {
   background: var(--surface-alt);
+}
+
+.files-batch-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 10px;
+  margin-bottom: 10px;
+  border-radius: 9px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+}
+
+.files-batch-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.files-chk-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+  font-weight: 500;
+}
+
+.files-chk {
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+  flex-shrink: 0;
+  accent-color: var(--accent, #2563eb);
+}
+
+.file-row.zip-selected {
+  border-color: var(--accent, #2563eb);
+  background: rgba(37, 99, 235, 0.08);
 }
 
 /* V1.4 Project Tree Sidebar & Modal */
@@ -2391,6 +2447,66 @@ code {
   z-index: 15;
 }
 
+@media (max-width: 768px) {
+  .topbar {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .topbar-left {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .session-heading {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .session-title {
+    max-width: none;
+    font-size: 14px;
+  }
+
+  .topbar-toggle-btn {
+    display: inline-flex;
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+
+  .topbar-right {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .controls-bar {
+    gap: 8px;
+  }
+
+  .topbar.topbar-compact {
+    padding: 6px 10px;
+    gap: 0;
+    flex-wrap: nowrap;
+  }
+
+  .topbar.topbar-compact .topbar-left {
+    gap: 6px;
+  }
+
+  .topbar.topbar-compact .session-cwd {
+    display: none;
+  }
+
+  .topbar.topbar-compact .topbar-right {
+    display: none;
+  }
+
+  .topbar.topbar-compact .mobile-menu-btn {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+}
+
 @media (max-width: 680px) {
   .mobile-only {
     display: inline-flex;
@@ -2410,19 +2526,42 @@ code {
     transform: translateX(0);
   }
 
-  .session-title {
-    max-width: 200px;
-  }
-
   .messages-area {
-    padding: 14px 12px;
+    padding: 12px 10px;
   }
 
   .composer {
-    padding: 10px 12px;
+    padding: 8px 10px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  .composer-inner {
+    gap: 6px;
+  }
+
+  .composer-upload-btn {
+    height: 38px;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .composer-btn {
+    height: 38px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+
+  .prompt-input {
+    height: 38px;
+    min-height: 38px;
+    padding: 8px 10px;
+  }
+
+  .composer-hint {
+    display: none;
   }
 
   .permission-area {
-    padding: 0 12px 10px;
+    padding: 0 10px 8px;
   }
 }

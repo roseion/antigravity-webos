@@ -10,6 +10,15 @@ import {
   DATA_DIR,
   UPLOAD_PROXY_URL,
 } from './config.mjs';
+import {
+  ZipValidationError,
+  collectZipEntries,
+  createTicketStore,
+  streamZipResponse,
+  defaultZipName,
+} from './zip-stream.mjs';
+
+const zipTickets = createTicketStore();
 
 const MAX_BUILTIN_UPLOAD_BYTES = 100 * 1024 * 1024; // 100 MB
 
@@ -996,4 +1005,64 @@ export async function previewBrowseFile(req, res, rootKey, rawSub = '') {
   }
 
   sendJson(res, 415, { error: '该文件类型暂不支持在线预览，可直接点击「插入对话」交给 AI 处理。' });
+}
+
+export function createZipTicket(_req, res, body = {}) {
+  try {
+    const scope = String(body.scope || 'exports');
+    const items = body.items;
+
+    let rootDir;
+    let allowDirs = false;
+    let filterSensitive = false;
+    if (scope === 'exports') {
+      rootDir = EXPORTS_DIR;
+    } else if (scope === 'uploads') {
+      rootDir = UPLOADS_DIR;
+    } else if (scope === 'workspace') {
+      rootDir = WORKSPACE_ROOT;
+      allowDirs = true;
+      filterSensitive = true;
+    } else if (scope === 'gdrive') {
+      if (!GDRIVE_DIR || !fs.existsSync(GDRIVE_DIR)) {
+        sendJson(res, 404, { error: 'Google Drive 当前未挂载或未配置。' });
+        return;
+      }
+      rootDir = GDRIVE_DIR;
+      allowDirs = true;
+      filterSensitive = true;
+    } else {
+      sendJson(res, 400, { error: `不支持的打包范围：${scope}` });
+      return;
+    }
+
+    const { entries, totalBytes } = collectZipEntries({
+      rootDir,
+      items,
+      allowDirs,
+      filterSensitive,
+    });
+    const filename = defaultZipName(scope);
+    const ticket = zipTickets.create({ entries, filename });
+    sendJson(res, 200, {
+      ok: true,
+      ticket,
+      fileCount: entries.length,
+      totalBytes,
+      filename,
+      downloadUrl: `./api/files/zip/${ticket}`,
+    });
+  } catch (err) {
+    const status = err instanceof ZipValidationError ? err.statusCode : 500;
+    sendJson(res, status, { error: err?.message || '创建打包任务失败。' });
+  }
+}
+
+export async function downloadZipTicket(req, res, ticket) {
+  const rec = zipTickets.consume(String(ticket || '').trim());
+  if (!rec) {
+    sendJson(res, 404, { error: '打包下载令牌无效或已过期，请重新勾选下载。' });
+    return;
+  }
+  await streamZipResponse(req, res, { entries: rec.entries, archiveFilename: rec.filename });
 }

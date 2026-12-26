@@ -12,10 +12,13 @@
           ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
           : t;
         document.documentElement.dataset.theme = resolved === 'dark' ? 'dark' : 'light';
+        var s = localStorage.getItem('webos_skin') || 'classic';
+        document.documentElement.dataset.skin = s;
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=1.10.1" />
+  <link rel="stylesheet" href="./styles.css?v=1.11.0" />
+  <link rel="stylesheet" href="./skins.css?v=1.11.0" />
 </head>
 <body>
   <!-- 登录页 / 未初始化提示 -->
@@ -110,16 +113,24 @@
     <!-- 右侧主区域 -->
     <main class="main-panel">
       <!-- 顶部控制栏 -->
-      <header class="topbar">
+      <header id="topbar" class="topbar">
         <div class="topbar-left">
           <button id="mobile-menu-btn" type="button" class="btn btn-ghost btn-sm mobile-only mobile-menu-btn" aria-label="展开对话列表">☰ 对话列表</button>
           <div class="session-heading">
             <div id="current-title" class="session-title">未选择对话</div>
             <div id="current-cwd" class="session-cwd">—</div>
           </div>
+          <button
+            id="topbar-toggle-btn"
+            type="button"
+            class="btn btn-ghost btn-sm topbar-toggle-btn"
+            aria-expanded="true"
+            aria-controls="topbar-right"
+            title="收起顶部工具栏为一行"
+          >▲ 收起</button>
         </div>
 
-        <div class="topbar-right">
+        <div id="topbar-right" class="topbar-right">
           <div id="controls-bar" class="controls-bar hidden">
             <div class="control-item">
               <label for="model-select" class="control-label">模型</label>
@@ -143,7 +154,7 @@
           <button id="topbar-files-btn" type="button" class="btn btn-ghost btn-sm">文件管理</button>
           <button id="topbar-hud-btn" type="button" class="btn btn-ghost btn-sm">监控小窗</button>
           <button id="topbar-usage-btn" type="button" class="btn btn-ghost btn-sm">查看额度</button>
-          <button id="topbar-theme-btn" type="button" class="btn btn-ghost btn-sm" title="一键切换浅色 / 深色模式">🌙 深色</button>
+          <button id="topbar-theme-btn" type="button" class="btn btn-ghost btn-sm" aria-haspopup="true" aria-expanded="false" aria-controls="appearance-popover" title="切换明暗模式与界面皮肤">🎨 外观</button>
           <button id="topbar-settings-btn" type="button" class="btn btn-ghost btn-sm">系统设置</button>
         </div>
       </header>
@@ -230,6 +241,17 @@
         <button id="tab-workspace-btn" type="button" class="tab-btn">项目 (workspace)</button>
       </div>
       <div class="modal-body files-modal-body">
+        <!-- 统一批量打包工具栏 -->
+        <div id="files-batch-bar" class="files-batch-bar">
+          <div class="files-batch-left">
+            <label class="files-chk-label">
+              <input id="files-chk-all" type="checkbox" class="files-chk" />
+              <span>全选当前列表</span>
+            </label>
+            <span id="files-sel-info" class="muted">已选 0 项</span>
+          </div>
+          <button id="files-zip-btn" type="button" class="btn btn-primary btn-sm" disabled>📦 打包下载 ZIP</button>
+        </div>
         <!-- 上传目录标签页 -->
         <div id="pane-uploads">
           <div class="pane-toolbar">
@@ -345,12 +367,16 @@
           </div>
           <hr class="hud-divider" />
           <div class="theme-setting-row">
-            <span class="field-label" style="margin:0;">界面外观主题</span>
+            <span class="field-label" style="margin:0;">界面明暗模式</span>
             <div class="theme-btn-group">
               <button id="theme-light-btn" type="button" class="btn btn-ghost btn-sm">☀️ 浅色</button>
               <button id="theme-dark-btn" type="button" class="btn btn-ghost btn-sm">🌙 深色</button>
               <button id="theme-auto-btn" type="button" class="btn btn-ghost btn-sm">🖥️ 跟随系统</button>
             </div>
+          </div>
+          <div class="skin-setting-block">
+            <span class="field-label" style="margin:0;">界面风格皮肤（每套均支持浅色 / 深色）</span>
+            <div id="settings-skin-grid" class="skin-grid-settings"></div>
           </div>
           <hr class="hud-divider" />
           <label class="checkbox-row">
@@ -595,6 +621,29 @@
     </div>
   </div>
 
+  <!-- 顶部外观快捷浮层（明暗模式 + 8 套皮肤） -->
+  <div id="appearance-popover" class="appearance-popover hidden" role="dialog" aria-label="界面外观设置">
+    <div class="appearance-pop-head">
+      <span class="appearance-pop-title">🎨 界面外观</span>
+      <button id="close-appearance-pop-btn" type="button" class="icon-btn" aria-label="关闭外观面板">✕</button>
+    </div>
+    <div class="appearance-pop-section">
+      <div class="appearance-pop-label">明暗模式</div>
+      <div class="appearance-mode-seg">
+        <button id="pop-theme-light-btn" type="button" class="btn btn-ghost btn-sm">☀️ 浅色</button>
+        <button id="pop-theme-dark-btn" type="button" class="btn btn-ghost btn-sm">🌙 深色</button>
+        <button id="pop-theme-auto-btn" type="button" class="btn btn-ghost btn-sm">🖥️ 自动</button>
+      </div>
+    </div>
+    <div class="appearance-pop-section">
+      <div class="appearance-pop-label">
+        <span>风格皮肤</span>
+        <span id="pop-current-skin-name">经典清爽</span>
+      </div>
+      <div id="pop-skin-grid" class="skin-grid-compact"></div>
+    </div>
+  </div>
+
   <!-- 悬浮监控小窗（可拖动 / 靠左 / 靠右 / 最小化） -->
   <div id="hud-widget" class="hud-widget hidden" aria-label="监控悬浮小窗">
     <div id="hud-drag-handle" class="hud-header" title="按住此处拖动小窗位置">
@@ -638,7 +687,7 @@
     <span class="hud-pill-expand">⤢</span>
   </div>
 
-  <script src="./markdown.js?v=1.10.1"></script>
-  <script src="./app.js?v=1.10.1"></script>
+  <script src="./markdown.js?v=1.11.0"></script>
+  <script src="./app.js?v=1.11.0"></script>
 </body>
 </html>

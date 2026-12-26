@@ -37,6 +37,8 @@ import {
   saveExportMarkdown,
   listBrowseDir,
   previewBrowseFile,
+  createZipTicket,
+  downloadZipTicket,
 } from './files.mjs';
 import {
   getAllMeta,
@@ -230,7 +232,7 @@ async function handleApi(req, res, url) {
 
   // --- Public endpoints ---
   if (method === 'GET' && pathname === '/api/health') {
-    sendJson(res, 200, { ok: true, version: '1.10.0', uptime: Math.floor(process.uptime()) });
+    sendJson(res, 200, { ok: true, version: '1.11.0', uptime: Math.floor(process.uptime()) });
     return;
   }
 
@@ -571,6 +573,23 @@ async function handleApi(req, res, url) {
 
   if (method === 'GET' && pathname === '/api/browse/preview') {
     await previewBrowseFile(req, res, searchParams.get('root') || '', searchParams.get('sub') || '');
+    return;
+  }
+
+  // --- Multi-file ZIP streaming download (authenticated + CSRF + one-time ticket) ---
+  if (method === 'POST' && pathname === '/api/files/zip') {
+    if (req.headers['x-webos-request'] !== '1') {
+      sendJson(res, 403, { error: 'Missing X-WebOS-Request header' });
+      return;
+    }
+    const body = await readJsonBody(req, 128 * 1024);
+    createZipTicket(req, res, body);
+    return;
+  }
+
+  const zipMatch = pathname.match(/^\/api\/files\/zip\/([a-f0-9]{16,64})$/);
+  if (method === 'GET' && zipMatch) {
+    await downloadZipTicket(req, res, zipMatch[1]);
     return;
   }
 

@@ -1,0 +1,1034 @@
+/* ==========================================================================
+   WebOS Skins System & Appearance Popover (v1.11.0)
+   8 authentic skins (each supporting both light & dark modes):
+     classic | aurora | paper | forest | sunset | cyber | wechat | win98
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Appearance Popover & Skin Picker UI (Topbar Popover + Settings Modal)
+   -------------------------------------------------------------------------- */
+.appearance-popover {
+  position: fixed;
+  top: 54px;
+  right: 12px;
+  width: 316px;
+  max-width: calc(100vw - 20px);
+  max-height: calc(100dvh - 70px);
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22);
+  padding: 12px 14px 14px;
+  z-index: 65;
+}
+
+.appearance-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.appearance-pop-title {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.appearance-pop-section {
+  margin-bottom: 12px;
+}
+
+.appearance-pop-section:last-child {
+  margin-bottom: 0;
+}
+
+.appearance-pop-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.appearance-mode-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.appearance-mode-seg .btn {
+  padding: 5px 6px;
+  font-size: 12px;
+}
+
+.skin-grid-compact {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.skin-grid-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.skin-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.12s, box-shadow 0.15s;
+  font-family: inherit;
+}
+
+.skin-card:hover {
+  border-color: var(--primary);
+  background: var(--surface-alt);
+}
+
+.skin-card.active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+.skin-swatch {
+  width: 28px;
+  height: 24px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+}
+
+.skin-swatch::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 10px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--swatch-accent, #2563eb);
+}
+
+.skin-card-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.skin-card-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skin-card-desc {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.25;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skin-card-check {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--primary);
+  flex-shrink: 0;
+  opacity: 0;
+}
+
+.skin-card.active .skin-card-check {
+  opacity: 1;
+}
+
+.skin-setting-block {
+  margin-top: 12px;
+}
+
+/* Swatch Previews (independent of current active skin) */
+.skin-swatch-classic {
+  background: linear-gradient(135deg, #f5f7fa 55%, #ffffff 55%);
+  --swatch-accent: #2563eb;
+}
+.skin-swatch-aurora {
+  background: linear-gradient(135deg, #dbeafe 0%, #ede9fe 52%, #cffafe 100%);
+  --swatch-accent: linear-gradient(135deg, #6366f1, #a855f7);
+}
+.skin-swatch-paper {
+  background: linear-gradient(135deg, #f4ece0 52%, #fcf9f2 52%);
+  --swatch-accent: #c25e34;
+}
+.skin-swatch-forest {
+  background: linear-gradient(135deg, #e7f4ec 52%, #f8fdf9 52%);
+  --swatch-accent: #059669;
+}
+.skin-swatch-sunset {
+  background: linear-gradient(135deg, #ffe8df 0%, #fce7f3 100%);
+  --swatch-accent: linear-gradient(135deg, #f97316, #ec4899);
+}
+.skin-swatch-cyber {
+  background: linear-gradient(135deg, #0b1120 60%, #152238 60%);
+  border-color: rgba(6, 182, 212, 0.5);
+  --swatch-accent: #00e5c0;
+}
+.skin-swatch-wechat {
+  background: linear-gradient(135deg, #ededed 55%, #ffffff 55%);
+  --swatch-accent: #95ec69;
+}
+.skin-swatch-wechat::after {
+  border: 1px solid #7cd453;
+}
+.skin-swatch-win98 {
+  border-radius: 0;
+  background: linear-gradient(180deg, #000080 0%, #1084d0 34%, #c0c0c0 34%, #c0c0c0 68%, #008080 68%);
+  border: 1px solid #000;
+  --swatch-accent: #ffffff;
+}
+.skin-swatch-win98::after {
+  border-radius: 0;
+  border: 1px solid #404040;
+}
+
+/* ==========================================================================
+   SKIN 2: AURORA GLASS (极光毛玻璃)
+   Frosted glassmorphism + ambient aurora mesh + violet-indigo gradients
+   ========================================================================== */
+:root[data-skin="aurora"] {
+  --bg: #eef2ff;
+  --surface: rgba(255, 255, 255, 0.72);
+  --surface-alt: rgba(238, 242, 255, 0.72);
+  --border: rgba(148, 163, 184, 0.34);
+  --text: #1e1b4b;
+  --text-muted: #5b6488;
+  --primary: #6366f1;
+  --primary-hover: #4f46e5;
+  --primary-soft: rgba(99, 102, 241, 0.14);
+  --shadow: 0 8px 28px rgba(79, 70, 229, 0.10);
+  --radius: 14px;
+}
+
+:root[data-skin="aurora"][data-theme="dark"] {
+  --bg: #0b1024;
+  --surface: rgba(22, 30, 58, 0.68);
+  --surface-alt: rgba(34, 46, 86, 0.65);
+  --border: rgba(148, 163, 255, 0.22);
+  --text: #eef2ff;
+  --text-muted: #9aa7d6;
+  --primary: #818cf8;
+  --primary-hover: #6366f1;
+  --primary-soft: rgba(129, 140, 248, 0.20);
+  --shadow: 0 10px 32px rgba(3, 7, 18, 0.45);
+}
+
+:root[data-skin="aurora"] body,
+:root[data-skin="aurora"] .main-panel {
+  background:
+    radial-gradient(circle at 12% 14%, rgba(99, 102, 241, 0.22), transparent 42%),
+    radial-gradient(circle at 86% 18%, rgba(56, 189, 248, 0.20), transparent 40%),
+    radial-gradient(circle at 74% 84%, rgba(192, 132, 252, 0.22), transparent 44%),
+    linear-gradient(135deg, #f0f4ff 0%, #f5f3ff 52%, #ecfeff 100%);
+}
+
+:root[data-skin="aurora"][data-theme="dark"] body,
+:root[data-skin="aurora"][data-theme="dark"] .main-panel {
+  background:
+    radial-gradient(circle at 14% 16%, rgba(99, 102, 241, 0.28), transparent 42%),
+    radial-gradient(circle at 85% 22%, rgba(14, 165, 233, 0.22), transparent 40%),
+    radial-gradient(circle at 72% 84%, rgba(168, 85, 247, 0.25), transparent 44%),
+    linear-gradient(135deg, #090d1f 0%, #10132d 55%, #091724 100%);
+}
+
+:root[data-skin="aurora"] .sidebar,
+:root[data-skin="aurora"] .topbar,
+:root[data-skin="aurora"] .composer,
+:root[data-skin="aurora"] .msg-card-assistant,
+:root[data-skin="aurora"] .modal-card,
+:root[data-skin="aurora"] .auth-card,
+:root[data-skin="aurora"] .hud-widget,
+:root[data-skin="aurora"] .hud-pill,
+:root[data-skin="aurora"] .appearance-popover {
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+}
+
+:root[data-skin="aurora"] .msg-card-assistant {
+  border-radius: 16px;
+  border-color: rgba(255, 255, 255, 0.65);
+}
+
+:root[data-skin="aurora"][data-theme="dark"] .msg-card-assistant {
+  border-color: rgba(165, 180, 252, 0.20);
+}
+
+:root[data-skin="aurora"] .msg-bubble-user {
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 58%, #06b6d4 100%);
+  border-radius: 18px 18px 4px 18px;
+  box-shadow: 0 8px 22px rgba(99, 102, 241, 0.28);
+}
+
+:root[data-skin="aurora"] .btn-primary {
+  background: linear-gradient(135deg, #6366f1, #7c3aed);
+  border-color: transparent;
+}
+
+:root[data-skin="aurora"] .btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #4f46e5, #6d28d9);
+}
+
+:root[data-skin="aurora"] .btn,
+:root[data-skin="aurora"] .prompt-input,
+:root[data-skin="aurora"] .text-input,
+:root[data-skin="aurora"] .select-input,
+:root[data-skin="aurora"] .select-compact {
+  border-radius: 10px;
+}
+
+:root[data-skin="aurora"] .tool-card {
+  background: var(--surface-alt);
+}
+
+/* ==========================================================================
+   SKIN 3: WARM PAPER (暖纸书卷 · Claude / 阅读风)
+   Low-blue-light warm linen paper + terracotta accent + editorial serif heads
+   ========================================================================== */
+:root[data-skin="paper"] {
+  --bg: #f4eee4;
+  --surface: #fcf9f2;
+  --surface-alt: #efe7da;
+  --border: #dfd3c0;
+  --text: #2c241b;
+  --text-muted: #786a59;
+  --primary: #c25e34;
+  --primary-hover: #a84d27;
+  --primary-soft: rgba(194, 94, 52, 0.12);
+  --warn-bg: #fef5e3;
+  --warn-border: #e2b86d;
+  --warn-text: #7c4d12;
+  --shadow: 0 2px 8px rgba(68, 49, 26, 0.06);
+}
+
+:root[data-skin="paper"][data-theme="dark"] {
+  --bg: #1b1815;
+  --surface: #25211d;
+  --surface-alt: #302a24;
+  --border: #403830;
+  --text: #efe7dc;
+  --text-muted: #a69989;
+  --primary: #dc7b50;
+  --primary-hover: #c5673e;
+  --primary-soft: rgba(220, 123, 80, 0.18);
+  --shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-skin="paper"] .session-title,
+:root[data-skin="paper"] .empty-state h2,
+:root[data-skin="paper"] .md-body h1,
+:root[data-skin="paper"] .md-body h2,
+:root[data-skin="paper"] .md-body h3,
+:root[data-skin="paper"] .modal-header h3 {
+  font-family: "Iowan Old Style", Georgia, "Songti SC", "STSong", "Noto Serif SC", serif;
+  letter-spacing: 0.01em;
+}
+
+:root[data-skin="paper"] .msg-card-assistant {
+  border-radius: 10px;
+  padding: 15px 18px;
+  line-height: 1.7;
+}
+
+:root[data-skin="paper"] .msg-bubble-user {
+  background: var(--primary);
+  color: #fffaf5;
+  border-radius: 14px 14px 4px 14px;
+}
+
+:root[data-skin="paper"] .tool-card {
+  background: var(--surface-alt);
+}
+
+:root[data-skin="paper"] .md-body blockquote {
+  border-left-color: var(--primary);
+  background: var(--surface-alt);
+  padding: 6px 12px;
+  border-radius: 0 6px 6px 0;
+}
+
+:root[data-skin="paper"] .code-block {
+  border-color: #463c33;
+  background: #231e1a;
+  color: #f3eadf;
+}
+
+:root[data-skin="paper"] .code-header {
+  background: #2f2822;
+  color: #c2b3a1;
+}
+
+/* ==========================================================================
+   SKIN 4: FOREST MINT (森系薄荷)
+   Soft sage mist + emerald accents + calm rounded organic cards
+   ========================================================================== */
+:root[data-skin="forest"] {
+  --bg: #edf5ef;
+  --surface: #fafdfb;
+  --surface-alt: #e3f0e7;
+  --border: #cde0d3;
+  --text: #162e23;
+  --text-muted: #527364;
+  --primary: #0d9468;
+  --primary-hover: #0a7a55;
+  --primary-soft: rgba(13, 148, 104, 0.13);
+  --shadow: 0 4px 14px rgba(13, 84, 58, 0.07);
+}
+
+:root[data-skin="forest"][data-theme="dark"] {
+  --bg: #0c1914;
+  --surface: #14251e;
+  --surface-alt: #1d342a;
+  --border: #2a473a;
+  --text: #e6f5ec;
+  --text-muted: #8cb29e;
+  --primary: #22b583;
+  --primary-hover: #109e6e;
+  --primary-soft: rgba(34, 181, 131, 0.19);
+  --shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+}
+
+:root[data-skin="forest"] .msg-card-assistant {
+  border-radius: 16px;
+}
+
+:root[data-skin="forest"] .msg-bubble-user {
+  background: linear-gradient(135deg, #0d9468, #10b981);
+  border-radius: 16px 16px 4px 16px;
+}
+
+:root[data-skin="forest"] .btn,
+:root[data-skin="forest"] .prompt-input,
+:root[data-skin="forest"] .text-input,
+:root[data-skin="forest"] .select-input,
+:root[data-skin="forest"] .select-compact {
+  border-radius: 10px;
+}
+
+:root[data-skin="forest"] .tool-card {
+  background: var(--surface-alt);
+}
+
+/* ==========================================================================
+   SKIN 5: SUNSET ROSE (落日微醺)
+   Warm peach-blush backdrop + coral-rose gradient accents
+   ========================================================================== */
+:root[data-skin="sunset"] {
+  --bg: #fff5f2;
+  --surface: #fffcfa;
+  --surface-alt: #fdece8;
+  --border: #f1d3cc;
+  --text: #351d24;
+  --text-muted: #8a5c68;
+  --primary: #e05263;
+  --primary-hover: #c93d4e;
+  --primary-soft: rgba(224, 82, 99, 0.12);
+  --shadow: 0 5px 18px rgba(224, 82, 99, 0.08);
+}
+
+:root[data-skin="sunset"][data-theme="dark"] {
+  --bg: #1a1117;
+  --surface: #261821;
+  --surface-alt: #34212d;
+  --border: #4a2f3f;
+  --text: #fceef2;
+  --text-muted: #be95a5;
+  --primary: #f47280;
+  --primary-hover: #e05263;
+  --primary-soft: rgba(244, 114, 128, 0.20);
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.44);
+}
+
+:root[data-skin="sunset"] .main-panel {
+  background: linear-gradient(160deg, #fff5ef 0%, #fdf2f7 100%);
+}
+
+:root[data-skin="sunset"][data-theme="dark"] .main-panel {
+  background: linear-gradient(160deg, #1d1216 0%, #171122 100%);
+}
+
+:root[data-skin="sunset"] .msg-bubble-user {
+  background: linear-gradient(135deg, #f97352 0%, #e05263 55%, #db2777 100%);
+  border-radius: 16px 16px 4px 16px;
+  box-shadow: 0 6px 18px rgba(224, 82, 99, 0.24);
+}
+
+:root[data-skin="sunset"] .btn-primary {
+  background: linear-gradient(135deg, #f06553, #e05263);
+  border-color: transparent;
+}
+
+:root[data-skin="sunset"] .btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #df5341, #c93d4e);
+}
+
+:root[data-skin="sunset"] .msg-card-assistant {
+  border-radius: 15px;
+}
+
+:root[data-skin="sunset"] .tool-card {
+  background: var(--surface-alt);
+}
+
+/* ==========================================================================
+   SKIN 6: CYBER TERMINAL (极客霓虹)
+   Technical grid + crisp 4px corners + monospace UI touches + neon glow
+   ========================================================================== */
+:root[data-skin="cyber"] {
+  --bg: #eef6f8;
+  --surface: #f7fbfc;
+  --surface-alt: #e3f0f3;
+  --border: #b6d4dc;
+  --text: #0f2530;
+  --text-muted: #4a6f7c;
+  --primary: #0891b2;
+  --primary-hover: #0e7490;
+  --primary-soft: rgba(8, 145, 178, 0.14);
+  --shadow: 0 0 0 1px rgba(8, 145, 178, 0.10), 0 4px 14px rgba(8, 145, 178, 0.08);
+}
+
+:root[data-skin="cyber"][data-theme="dark"] {
+  --bg: #070b14;
+  --surface: #0e1526;
+  --surface-alt: #162038;
+  --border: #1e3a52;
+  --text: #d8f8ff;
+  --text-muted: #6ea4b8;
+  --primary: #00d4b8;
+  --primary-hover: #00b89f;
+  --primary-soft: rgba(0, 212, 184, 0.16);
+  --danger: #ff4d79;
+  --danger-hover: #e11d48;
+  --shadow: 0 0 14px rgba(0, 212, 184, 0.12), 0 4px 18px rgba(0, 0, 0, 0.55);
+}
+
+:root[data-skin="cyber"] .main-panel {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(rgba(8, 145, 178, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(8, 145, 178, 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+:root[data-skin="cyber"][data-theme="dark"] .main-panel {
+  background-image:
+    linear-gradient(rgba(0, 212, 184, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 212, 184, 0.055) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+:root[data-skin="cyber"] .sidebar-title,
+:root[data-skin="cyber"] .session-title,
+:root[data-skin="cyber"] .session-cwd,
+:root[data-skin="cyber"] .control-label,
+:root[data-skin="cyber"] .btn,
+:root[data-skin="cyber"] .tool-status,
+:root[data-skin="cyber"] .hud-tab {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "PingFang SC", monospace;
+}
+
+:root[data-skin="cyber"] .btn,
+:root[data-skin="cyber"] .text-input,
+:root[data-skin="cyber"] .select-input,
+:root[data-skin="cyber"] .select-compact,
+:root[data-skin="cyber"] .prompt-input,
+:root[data-skin="cyber"] .msg-card-assistant,
+:root[data-skin="cyber"] .msg-bubble-user,
+:root[data-skin="cyber"] .modal-card,
+:root[data-skin="cyber"] .tool-card,
+:root[data-skin="cyber"] .thought-block,
+:root[data-skin="cyber"] .hud-widget,
+:root[data-skin="cyber"] .appearance-popover {
+  border-radius: 4px;
+}
+
+:root[data-skin="cyber"][data-theme="dark"] .btn-primary {
+  color: #041318;
+  font-weight: 600;
+  box-shadow: 0 0 12px rgba(0, 212, 184, 0.32);
+}
+
+:root[data-skin="cyber"][data-theme="dark"] .msg-bubble-user {
+  background: linear-gradient(135deg, rgba(0, 212, 184, 0.22), rgba(139, 92, 246, 0.28));
+  color: #e6fffb;
+  border: 1px solid rgba(0, 212, 184, 0.55);
+  box-shadow: 0 0 14px rgba(0, 212, 184, 0.18);
+}
+
+:root[data-skin="cyber"] .msg-card-assistant {
+  border-left: 3px solid var(--primary);
+}
+
+:root[data-skin="cyber"] .tool-card {
+  background: var(--surface-alt);
+}
+
+:root[data-skin="cyber"][data-theme="dark"] .prompt-input:focus {
+  box-shadow: 0 0 0 2px rgba(0, 212, 184, 0.25), 0 0 14px rgba(0, 212, 184, 0.18);
+}
+
+/* ==========================================================================
+   SKIN 7: WECHAT (微信气泡)
+   Authentic WeChat #ededed canvas + #95ec69 user bubbles w/ tails + #07c160
+   ========================================================================== */
+:root[data-skin="wechat"] {
+  --bg: #ededed;
+  --surface: #f7f7f7;
+  --surface-alt: #ebebeb;
+  --border: #dcdcdc;
+  --text: #191919;
+  --text-muted: #7f7f7f;
+  --primary: #07c160;
+  --primary-hover: #06ad56;
+  --primary-soft: rgba(7, 193, 96, 0.12);
+  --shadow: none;
+}
+
+:root[data-skin="wechat"][data-theme="dark"] {
+  --bg: #111111;
+  --surface: #191919;
+  --surface-alt: #242424;
+  --border: #2c2c2c;
+  --text: #e5e5e5;
+  --text-muted: #8c8c8c;
+  --primary: #07c160;
+  --primary-hover: #06ad56;
+  --primary-soft: rgba(7, 193, 96, 0.18);
+  --shadow: none;
+}
+
+:root[data-skin="wechat"] .sidebar {
+  background: #f5f5f5;
+}
+
+:root[data-skin="wechat"][data-theme="dark"] .sidebar {
+  background: #171717;
+}
+
+:root[data-skin="wechat"] .topbar,
+:root[data-skin="wechat"] .composer {
+  background: var(--surface);
+}
+
+:root[data-skin="wechat"] .prompt-input {
+  background: #ffffff;
+  border-color: #e2e2e2;
+  border-radius: 6px;
+}
+
+:root[data-skin="wechat"][data-theme="dark"] .prompt-input {
+  background: #262626;
+  border-color: #333333;
+}
+
+:root[data-skin="wechat"] .btn {
+  border-radius: 6px;
+}
+
+:root[data-skin="wechat"] .msg-row.user {
+  padding-right: 7px;
+}
+
+:root[data-skin="wechat"] .msg-row.assistant {
+  padding-left: 7px;
+}
+
+:root[data-skin="wechat"] .msg-bubble-user {
+  position: relative;
+  background: #95ec69;
+  color: #111111;
+  border: 1px solid #85da5a;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+:root[data-skin="wechat"] .msg-bubble-user::after {
+  content: "";
+  position: absolute;
+  top: 12px;
+  right: -6px;
+  width: 10px;
+  height: 10px;
+  background: #95ec69;
+  border-top: 1px solid #85da5a;
+  border-right: 1px solid #85da5a;
+  transform: rotate(45deg);
+}
+
+:root[data-skin="wechat"] .msg-bubble-user .msg-img-fallback {
+  background: rgba(0, 0, 0, 0.08);
+  color: #111111;
+}
+
+:root[data-skin="wechat"] .msg-bubble-user .msg-img-thumb {
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+:root[data-skin="wechat"][data-theme="dark"] .msg-bubble-user {
+  background: #2b7a4b;
+  color: #f0fdf4;
+  border-color: #348d58;
+}
+
+:root[data-skin="wechat"][data-theme="dark"] .msg-bubble-user::after {
+  background: #2b7a4b;
+  border-top-color: #348d58;
+  border-right-color: #348d58;
+}
+
+:root[data-skin="wechat"][data-theme="dark"] .msg-bubble-user .msg-img-fallback {
+  background: rgba(255, 255, 255, 0.14);
+  color: #f0fdf4;
+}
+
+:root[data-skin="wechat"] .msg-card-assistant {
+  position: relative;
+  background: #ffffff;
+  border: 1px solid #e5e5e5;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+:root[data-skin="wechat"] .msg-card-assistant::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  left: -6px;
+  width: 10px;
+  height: 10px;
+  background: #ffffff;
+  border-left: 1px solid #e5e5e5;
+  border-bottom: 1px solid #e5e5e5;
+  transform: rotate(45deg);
+}
+
+:root[data-skin="wechat"][data-theme="dark"] .msg-card-assistant {
+  background: #2c2c2c;
+  border-color: #363636;
+}
+
+:root[data-skin="wechat"][data-theme="dark"] .msg-card-assistant::before {
+  background: #2c2c2c;
+  border-left-color: #363636;
+  border-bottom-color: #363636;
+}
+
+:root[data-skin="wechat"] .tool-card {
+  background: #f7f7f7;
+}
+
+:root[data-skin="wechat"][data-theme="dark"] .tool-card {
+  background: #222222;
+}
+
+:root[data-skin="wechat"] .modal-card,
+:root[data-skin="wechat"] .appearance-popover {
+  background: #ffffff;
+  border-radius: 10px;
+}
+
+:root[data-skin="wechat"][data-theme="dark"] .modal-card,
+:root[data-skin="wechat"][data-theme="dark"] .appearance-popover {
+  background: #222222;
+}
+
+/* ==========================================================================
+   SKIN 8: WINDOWS 98 (复古 Win98)
+   Sharp 0px corners + classic #c0c0c0 3D bevel chrome + #000080→#1084d0
+   titlebars + iconic #008080 desktop teal canvas + dark Slate-98 mode
+   ========================================================================== */
+:root[data-skin="win98"] {
+  --bg: #008080;
+  --surface: #c0c0c0;
+  --surface-alt: #dfdfdf;
+  --border: #808080;
+  --text: #000000;
+  --text-muted: #404040;
+  --primary: #000080;
+  --primary-hover: #000060;
+  --primary-soft: #d4d0c8;
+  --danger: #800000;
+  --danger-hover: #600000;
+  --warn-bg: #ffffe1;
+  --warn-border: #808000;
+  --warn-text: #000000;
+  --shadow: none;
+  --w98-hi: #ffffff;
+  --w98-hi2: #dfdfdf;
+  --w98-sh: #808080;
+  --w98-sh2: #0a0a0a;
+  --w98-field: #ffffff;
+  --w98-title: linear-gradient(90deg, #000080 0%, #1084d0 100%);
+}
+
+:root[data-skin="win98"][data-theme="dark"] {
+  --bg: #0c3538;
+  --surface: #34373c;
+  --surface-alt: #42464d;
+  --border: #1e2024;
+  --text: #f0f0f0;
+  --text-muted: #b8bec6;
+  --primary: #2563b8;
+  --primary-hover: #1d4e94;
+  --primary-soft: #26354d;
+  --warn-bg: #3b3520;
+  --warn-border: #8f7e34;
+  --warn-text: #fef3c7;
+  --w98-hi: #60656e;
+  --w98-hi2: #4b4f57;
+  --w98-sh: #1e2024;
+  --w98-sh2: #0c0d0f;
+  --w98-field: #1f2226;
+  --w98-title: linear-gradient(90deg, #081c52 0%, #1d5ba3 100%);
+}
+
+:root[data-skin="win98"] body {
+  font-family: "Tahoma", "MS Sans Serif", "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+
+/* Sharp square corners everywhere in Win98 */
+:root[data-skin="win98"] *,
+:root[data-skin="win98"] *::before,
+:root[data-skin="win98"] *::after {
+  border-radius: 0 !important;
+}
+
+/* Keep skin swatches in picker showing their own shapes/looks cleanly */
+:root[data-skin="win98"] .skin-swatch:not(.skin-swatch-win98) {
+  border-radius: 4px !important;
+}
+
+/* Classic 3D raised panel borders */
+:root[data-skin="win98"] .sidebar,
+:root[data-skin="win98"] .topbar,
+:root[data-skin="win98"] .composer,
+:root[data-skin="win98"] .modal-card,
+:root[data-skin="win98"] .auth-card,
+:root[data-skin="win98"] .hud-widget,
+:root[data-skin="win98"] .hud-pill,
+:root[data-skin="win98"] .appearance-popover {
+  background: var(--surface);
+  border: 2px solid var(--w98-sh2);
+  box-shadow:
+    inset 1px 1px 0 var(--w98-hi),
+    inset -1px -1px 0 var(--w98-sh),
+    inset 2px 2px 0 var(--w98-hi2);
+}
+
+:root[data-skin="win98"] .topbar {
+  border-left: none;
+  border-right: none;
+  border-top: none;
+  padding: 6px 8px;
+  gap: 6px;
+}
+
+:root[data-skin="win98"] .composer {
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+}
+
+/* Classic Win98 Blue Gradient Window Titlebars */
+:root[data-skin="win98"] .topbar-left,
+:root[data-skin="win98"] .sidebar-header,
+:root[data-skin="win98"] .modal-header,
+:root[data-skin="win98"] .hud-header,
+:root[data-skin="win98"] .appearance-pop-head {
+  background: var(--w98-title);
+  color: #ffffff;
+  padding: 4px 8px;
+}
+
+:root[data-skin="win98"] .topbar-left .session-title,
+:root[data-skin="win98"] .topbar-left .session-cwd,
+:root[data-skin="win98"] .sidebar-header .conn-text,
+:root[data-skin="win98"] .modal-header h3,
+:root[data-skin="win98"] .appearance-pop-head .appearance-pop-title {
+  color: #ffffff;
+}
+
+:root[data-skin="win98"] .topbar-left .session-cwd {
+  opacity: 0.85;
+}
+
+:root[data-skin="win98"] .modal-header .icon-btn,
+:root[data-skin="win98"] .appearance-pop-head .icon-btn,
+:root[data-skin="win98"] .hud-icon-btn {
+  background: var(--surface);
+  color: var(--text);
+  border: none;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow:
+    inset 1px 1px 0 var(--w98-hi),
+    inset -1px -1px 0 var(--w98-sh2),
+    inset -2px -2px 0 var(--w98-sh);
+}
+
+/* Classic 3D Raised Bevel Buttons */
+:root[data-skin="win98"] .btn,
+:root[data-skin="win98"] .auto-approve-pill,
+:root[data-skin="win98"] .skin-card {
+  background: var(--surface);
+  color: var(--text);
+  border: none;
+  box-shadow:
+    inset 1px 1px 0 var(--w98-hi),
+    inset -1px -1px 0 var(--w98-sh2),
+    inset 2px 2px 0 var(--w98-hi2),
+    inset -2px -2px 0 var(--w98-sh);
+}
+
+:root[data-skin="win98"] .btn:hover:not(:disabled),
+:root[data-skin="win98"] .skin-card:hover {
+  background: var(--surface-alt);
+}
+
+:root[data-skin="win98"] .btn:active:not(:disabled) {
+  box-shadow:
+    inset 1px 1px 0 var(--w98-sh2),
+    inset -1px -1px 0 var(--w98-hi),
+    inset 2px 2px 0 var(--w98-sh);
+  transform: translate(1px, 1px);
+}
+
+:root[data-skin="win98"] .btn-primary,
+:root[data-skin="win98"] .skin-card.active {
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow:
+    inset 1px 1px 0 #4a78d0,
+    inset -1px -1px 0 var(--w98-sh2),
+    inset -2px -2px 0 #000040;
+}
+
+:root[data-skin="win98"] .skin-card.active .skin-card-desc,
+:root[data-skin="win98"] .skin-card.active .skin-card-check {
+  color: #dbeafe;
+}
+
+:root[data-skin="win98"] .btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+:root[data-skin="win98"] .btn-danger {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+/* Classic 3D Sunken Inputs & Selects */
+:root[data-skin="win98"] .text-input,
+:root[data-skin="win98"] .select-input,
+:root[data-skin="win98"] .select-compact,
+:root[data-skin="win98"] .prompt-input {
+  background: var(--w98-field);
+  color: var(--text);
+  border: none;
+  box-shadow:
+    inset 1px 1px 0 var(--w98-sh),
+    inset -1px -1px 0 var(--w98-hi),
+    inset 2px 2px 0 var(--w98-sh2),
+    inset -2px -2px 0 var(--w98-hi2);
+}
+
+/* Message Cards on Teal Desktop Canvas */
+:root[data-skin="win98"] .empty-state {
+  background: var(--surface);
+  color: var(--text);
+  padding: 20px;
+  border: 2px solid var(--w98-sh2);
+  box-shadow:
+    inset 1px 1px 0 var(--w98-hi),
+    inset -1px -1px 0 var(--w98-sh),
+    4px 4px 0 rgba(0, 0, 0, 0.25);
+}
+
+:root[data-skin="win98"] .empty-state .muted {
+  color: var(--text-muted);
+}
+
+:root[data-skin="win98"] .msg-card-assistant {
+  background: var(--w98-field);
+  color: var(--text);
+  border: 2px solid var(--w98-sh2);
+  box-shadow:
+    inset 1px 1px 0 var(--w98-sh),
+    inset -1px -1px 0 var(--w98-hi),
+    3px 3px 0 rgba(0, 0, 0, 0.24);
+}
+
+:root[data-skin="win98"] .msg-bubble-user {
+  background: var(--primary);
+  color: #ffffff;
+  border: 2px solid var(--w98-sh2);
+  box-shadow:
+    inset 1px 1px 0 #5b8ce8,
+    inset -1px -1px 0 #000040,
+    3px 3px 0 rgba(0, 0, 0, 0.24);
+}
+
+:root[data-skin="win98"] .tool-card,
+:root[data-skin="win98"] .thought-block {
+  background: var(--surface);
+  border: none;
+  box-shadow:
+    inset 1px 1px 0 var(--w98-sh),
+    inset -1px -1px 0 var(--w98-hi);
+}
+
+:root[data-skin="win98"] .session-item.active {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+}
+
+:root[data-skin="win98"] .session-item.active .session-item-meta,
+:root[data-skin="win98"] .session-item.active .session-item-title {
+  color: #ffffff;
+}
+
+:root[data-skin="win98"] .hud-tab {
+  color: #dbeafe;
+}
+
+:root[data-skin="win98"] .hud-tab.active {
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* Mobile tweak for appearance popover */
+@media (max-width: 680px) {
+  .appearance-popover {
+    width: calc(100vw - 20px);
+    max-width: 340px;
+  }
+}

@@ -83,12 +83,47 @@
     }
   }
 
+  const SKINS = [
+    { id: 'classic', name: '经典清爽', desc: '蓝白极简 · 默认风格' },
+    { id: 'aurora', name: '极光毛玻璃', desc: '渐变氛围 · 半透磨砂' },
+    { id: 'paper', name: '暖纸书卷', desc: '低蓝光暖底 · 纸感阅读' },
+    { id: 'forest', name: '森系薄荷', desc: '鼠尾草绿 · 清新柔和' },
+    { id: 'sunset', name: '落日微醺', desc: '珊瑚柔粉 · 暖调渐变' },
+    { id: 'cyber', name: '极客霓虹', desc: '网格终端 · 霓虹硬朗' },
+    { id: 'wechat', name: '微信气泡', desc: '经典绿气泡 · 熟悉手感' },
+    { id: 'win98', name: 'Windows 98', desc: '复古蓝灰 · 3D 拟物' },
+  ];
+
   function loadThemePref() {
     try {
       const v = localStorage.getItem('webos_theme');
       if (v === 'light' || v === 'dark' || v === 'auto') return v;
     } catch {}
     return 'light';
+  }
+
+  function loadSkinPref() {
+    try {
+      const v = localStorage.getItem('webos_skin');
+      if (SKINS.some((s) => s.id === v)) return v;
+    } catch {}
+    return 'classic';
+  }
+
+  function loadTopbarCompact() {
+    try {
+      return localStorage.getItem('webos_topbar_compact') === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  function saveTopbarCompact(compact) {
+    try {
+      localStorage.setItem('webos_topbar_compact', compact ? '1' : '0');
+    } catch {
+      // ignore
+    }
   }
 
   const state = {
@@ -111,6 +146,8 @@
     collapsedProjects: loadCollapsedProjects(),
     showSystemProject: loadShowSystemProject(),
     themePref: loadThemePref(),
+    skinPref: loadSkinPref(),
+    topbarCompact: loadTopbarCompact(),
     recentProjectPath: '',
     currentSessionId: null,
     currentSession: null, // { sessionId, cwd, title, models, modes, configOptions, running, autoApprove, messages, pendingPermissions, stats }
@@ -140,6 +177,8 @@
     appView: document.getElementById('app-view'),
     sidebar: document.getElementById('sidebar'),
     sidebarBackdrop: document.getElementById('sidebar-backdrop'),
+    topbar: document.getElementById('topbar'),
+    topbarToggleBtn: document.getElementById('topbar-toggle-btn'),
     mobileMenuBtn: document.getElementById('mobile-menu-btn'),
     connDot: document.getElementById('conn-dot'),
     connText: document.getElementById('conn-text'),
@@ -282,6 +321,14 @@
     themeLightBtn: document.getElementById('theme-light-btn'),
     themeDarkBtn: document.getElementById('theme-dark-btn'),
     themeAutoBtn: document.getElementById('theme-auto-btn'),
+    settingsSkinGrid: document.getElementById('settings-skin-grid'),
+    appearancePopover: document.getElementById('appearance-popover'),
+    closeAppearancePopBtn: document.getElementById('close-appearance-pop-btn'),
+    popThemeLightBtn: document.getElementById('pop-theme-light-btn'),
+    popThemeDarkBtn: document.getElementById('pop-theme-dark-btn'),
+    popThemeAutoBtn: document.getElementById('pop-theme-auto-btn'),
+    popCurrentSkinName: document.getElementById('pop-current-skin-name'),
+    popSkinGrid: document.getElementById('pop-skin-grid'),
     toggleShowWebosProject: document.getElementById('toggle-show-webos-project'),
     sysProjectNameLabel: document.getElementById('sys-project-name-label'),
     changePasswdForm: document.getElementById('change-passwd-form'),
@@ -893,13 +940,18 @@
   }
 
   function updateComposerState(running) {
+    const isMobile = window.innerWidth <= 680;
     el.promptInput.disabled = !state.currentSession;
     el.chatUploadBtn.disabled = !state.currentSession;
     el.promptInput.placeholder = state.currentSession
       ? running
-        ? 'AI 正在回复中，你可以点击右侧“停止”随时中断…'
-        : '输入你的需求，按 Enter 发送，Shift + Enter 换行…'
-      : '请先选择或新建一个对话…';
+        ? (isMobile ? 'AI 回复中，可点停止…' : 'AI 正在回复中，你可以点击右侧“停止”随时中断…')
+        : (isMobile ? '输入消息…' : '输入你的需求，按 Enter 发送，Shift + Enter 换行…')
+      : (isMobile ? '请先选择或新建对话…' : '请先选择或新建一个对话…');
+
+    if (!el.promptInput.value) {
+      el.promptInput.style.height = '';
+    }
 
     if (running) {
       el.sendBtn.classList.add('hidden');
@@ -1583,7 +1635,59 @@
     el.previewImg.src = '';
   }
 
+  let activeFilesTab = 'uploads';
+  let currentZipItems = [];
+  const selectedZipKeys = new Set();
+  const filesChkAllEl = document.getElementById('files-chk-all');
+  const filesSelInfoEl = document.getElementById('files-sel-info');
+  const filesZipBtnEl = document.getElementById('files-zip-btn');
+
+  function updateWebosZipBar() {
+    if (!filesChkAllEl || !filesSelInfoEl || !filesZipBtnEl) return;
+    const sel = currentZipItems.filter((x) => selectedZipKeys.has(x.key));
+    const total = sel.reduce((a, x) => a + (x.isDir ? 0 : (x.size || 0)), 0);
+    const hasDir = sel.some((x) => x.isDir);
+    filesSelInfoEl.textContent = sel.length ? `已选 ${sel.length} 项${hasDir ? '（含文件夹）' : ` · ${formatBytes(total)}`}` : '已选 0 项';
+    filesZipBtnEl.disabled = sel.length === 0;
+    filesChkAllEl.checked = currentZipItems.length > 0 && sel.length === currentZipItems.length;
+    filesChkAllEl.indeterminate = sel.length > 0 && sel.length < currentZipItems.length;
+  }
+
+  function resetWebosZipSelection() {
+    selectedZipKeys.clear();
+    currentZipItems = [];
+    updateWebosZipBar();
+  }
+
+  async function triggerWebosZipDownload() {
+    const items = [...selectedZipKeys];
+    if (!items.length || !filesZipBtnEl) return;
+    filesZipBtnEl.disabled = true;
+    filesZipBtnEl.textContent = '打包中…';
+    try {
+      const data = await api('/api/files/zip', {
+        method: 'POST',
+        headers: { 'X-WebOS-Request': '1' },
+        body: JSON.stringify({ scope: activeFilesTab, items }),
+      });
+      const a = document.createElement('a');
+      a.href = data.downloadUrl;
+      a.download = data.filename || 'archive.zip';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast(`已开始下载 ${data.filename}（${data.fileCount} 个文件）`);
+    } catch (err) {
+      showToast(`打包失败：${err.message}`, true);
+    } finally {
+      filesZipBtnEl.textContent = '📦 打包下载 ZIP';
+      updateWebosZipBar();
+    }
+  }
+
   function switchFilesTab(tab) {
+    activeFilesTab = tab;
+    resetWebosZipSelection();
     const isUploads = tab === 'uploads';
     const isExports = tab === 'exports';
     const isGdrive = tab === 'gdrive';
@@ -1608,6 +1712,7 @@
   async function loadBrowseDir(root, sub = '') {
     state.browseRoot = root;
     state.browseSub = sub;
+    resetWebosZipSelection();
     el.browseList.innerHTML = '<div class="muted" style="padding:14px;text-align:center;">正在读取目录…</div>';
     el.browseNotice.textContent =
       root === 'gdrive'
@@ -1634,14 +1739,17 @@
       const entries = data.entries || [];
       if (!entries.length) {
         el.browseList.innerHTML = '<div class="muted" style="padding:14px;text-align:center;">该文件夹为空</div>';
+        updateWebosZipBar();
         return;
       }
 
+      currentZipItems = entries.map((item) => ({ key: item.sub, size: item.size || 0, isDir: item.type === 'dir' }));
       const rowsHtml = entries
         .map((item) => {
           if (item.type === 'dir') {
             return `
               <div class="file-row dir-row" data-browse-dir="${window.escapeHtml(item.sub)}">
+                <input type="checkbox" class="files-chk webos-zip-chk" data-zip-key="${window.escapeHtml(item.sub)}" />
                 <div class="file-main">
                   <div class="file-icon">📁</div>
                   <div class="file-info">
@@ -1664,6 +1772,7 @@
             : '';
           return `
             <div class="file-row">
+              <input type="checkbox" class="files-chk webos-zip-chk" data-zip-key="${window.escapeHtml(item.sub)}" />
               <div class="file-main">
                 <div class="file-icon">${icon}</div>
                 <div class="file-info">
@@ -1685,6 +1794,7 @@
         ? '<div class="muted" style="padding:8px;text-align:center;font-size:12px;">目录文件较多，当前仅显示前 300 项</div>'
         : '';
       el.browseList.innerHTML = rowsHtml + truncHint;
+      updateWebosZipBar();
     } catch (err) {
       el.browseList.innerHTML = `<div class="error-text" style="padding:14px;text-align:center;">读取失败：${window.escapeHtml(err.message)}</div>`;
     }
@@ -1700,14 +1810,17 @@
   }
 
   async function loadUploads() {
+    resetWebosZipSelection();
     el.uploadsList.innerHTML = '<div class="muted" style="padding:14px;text-align:center;">正在加载上传目录…</div>';
     try {
       const data = await api('/api/uploads');
       const files = data.files || [];
       if (!files.length) {
         el.uploadsList.innerHTML = '<div class="muted" style="padding:14px;text-align:center;">上传目录暂无文件</div>';
+        updateWebosZipBar();
         return;
       }
+      currentZipItems = files.map((f) => ({ key: f.name, size: f.size || 0, isDir: false }));
       el.uploadsList.innerHTML = files
         .map((f) => {
           const rawUrl = `${BASE}/api/uploads/raw/${encodeURIComponent(f.name)}`;
@@ -1718,6 +1831,7 @@
             : '<div class="file-icon">📄</div>';
           return `
             <div class="file-row">
+              <input type="checkbox" class="files-chk webos-zip-chk" data-zip-key="${window.escapeHtml(f.name)}" />
               <div class="file-main">
                 ${visual}
                 <div class="file-info">
@@ -1735,6 +1849,7 @@
           `;
         })
         .join('');
+      updateWebosZipBar();
     } catch (err) {
       el.uploadsList.innerHTML = `<div class="error-text" style="padding:14px;text-align:center;">加载失败：${window.escapeHtml(err.message)}</div>`;
     }
@@ -1758,14 +1873,17 @@
   }
 
   async function loadExports() {
+    resetWebosZipSelection();
     el.exportsList.innerHTML = '<div class="muted" style="padding:14px;text-align:center;">正在加载成品目录…</div>';
     try {
       const data = await api('/api/exports');
       const files = data.files || [];
       if (!files.length) {
         el.exportsList.innerHTML = '<div class="muted" style="padding:14px;text-align:center;">成品目录暂无文件</div>';
+        updateWebosZipBar();
         return;
       }
+      currentZipItems = files.map((f) => ({ key: f.name, size: f.size || 0, isDir: false }));
       el.exportsList.innerHTML = files
         .map((f) => {
           const dlUrl = `${BASE}/api/exports/download/${encodeURIComponent(f.name)}`;
@@ -1778,6 +1896,7 @@
             : '';
           return `
             <div class="file-row">
+              <input type="checkbox" class="files-chk webos-zip-chk" data-zip-key="${window.escapeHtml(f.name)}" />
               <div class="file-main">
                 ${visual}
                 <div class="file-info">
@@ -1794,6 +1913,7 @@
           `;
         })
         .join('');
+      updateWebosZipBar();
     } catch (err) {
       el.exportsList.innerHTML = `<div class="error-text" style="padding:14px;text-align:center;">加载失败：${window.escapeHtml(err.message)}</div>`;
     }
@@ -2271,6 +2391,109 @@
     return 'light';
   }
 
+  function getSkinMeta(skinId) {
+    return SKINS.find((s) => s.id === skinId) || SKINS[0];
+  }
+
+  function renderSkinPickers() {
+    const buildCards = (showDesc) =>
+      SKINS.map(
+        (s) => `
+          <button
+            type="button"
+            class="skin-card${s.id === state.skinPref ? ' active' : ''}"
+            data-skin-id="${s.id}"
+            title="${window.escapeHtml(s.name)} — ${window.escapeHtml(s.desc)}"
+          >
+            <span class="skin-swatch skin-swatch-${s.id}" aria-hidden="true"></span>
+            <span class="skin-card-meta">
+              <div class="skin-card-name">${window.escapeHtml(s.name)}</div>
+              ${showDesc ? `<div class="skin-card-desc">${window.escapeHtml(s.desc)}</div>` : ''}
+            </span>
+            <span class="skin-card-check" aria-hidden="true">✓</span>
+          </button>
+        `
+      ).join('');
+
+    if (el.popSkinGrid) el.popSkinGrid.innerHTML = buildCards(false);
+    if (el.settingsSkinGrid) el.settingsSkinGrid.innerHTML = buildCards(true);
+  }
+
+  function syncSkinPickerActive() {
+    const cur = getSkinMeta(state.skinPref);
+    if (el.popCurrentSkinName) el.popCurrentSkinName.textContent = cur.name;
+    document.querySelectorAll('.skin-card[data-skin-id]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.skinId === state.skinPref);
+    });
+    updateAppearanceBtnMeta();
+  }
+
+  function updateAppearanceBtnMeta() {
+    if (!el.topbarThemeBtn) return;
+    const resolved = resolveTheme(state.themePref);
+    const skinMeta = getSkinMeta(state.skinPref);
+    el.topbarThemeBtn.textContent = '🎨 外观';
+    el.topbarThemeBtn.title = `当前：${resolved === 'dark' ? '深色' : '浅色'} · ${skinMeta.name}（点击切换）`;
+  }
+
+  function applySkin(skinId, persist = false) {
+    const valid = getSkinMeta(skinId).id;
+    state.skinPref = valid;
+    if (persist) {
+      try {
+        localStorage.setItem('webos_skin', state.skinPref);
+      } catch {}
+    }
+    document.documentElement.dataset.skin = state.skinPref;
+    syncSkinPickerActive();
+  }
+
+  function positionAppearancePopover() {
+    if (!el.appearancePopover || !el.topbarThemeBtn) return;
+    const pop = el.appearancePopover;
+    const rect = el.topbarThemeBtn.getBoundingClientRect();
+    const popW = pop.offsetWidth || 316;
+    const popH = pop.offsetHeight || 300;
+    const margin = 10;
+
+    let left = rect.right - popW;
+    if (left < margin) left = margin;
+    if (left + popW > window.innerWidth - margin) {
+      left = Math.max(margin, window.innerWidth - popW - margin);
+    }
+
+    let top = rect.bottom + 8;
+    if (top + popH > window.innerHeight - margin) {
+      top = Math.max(margin, window.innerHeight - popH - margin);
+    }
+
+    pop.style.left = `${Math.round(left)}px`;
+    pop.style.right = 'auto';
+    pop.style.top = `${Math.round(top)}px`;
+  }
+
+  function openAppearancePopover() {
+    if (!el.appearancePopover) return;
+    el.appearancePopover.classList.remove('hidden');
+    if (el.topbarThemeBtn) el.topbarThemeBtn.setAttribute('aria-expanded', 'true');
+    positionAppearancePopover();
+  }
+
+  function closeAppearancePopover() {
+    if (!el.appearancePopover) return;
+    el.appearancePopover.classList.add('hidden');
+    if (el.topbarThemeBtn) el.topbarThemeBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  function toggleAppearancePopover() {
+    if (!el.appearancePopover) return;
+    if (el.appearancePopover.classList.contains('hidden')) {
+      openAppearancePopover();
+    } else {
+      closeAppearancePopover();
+    }
+  }
+
   function applyTheme(pref, persist = false) {
     state.themePref = pref === 'dark' || pref === 'auto' ? pref : 'light';
     if (persist) {
@@ -2280,9 +2503,7 @@
     }
     const resolved = resolveTheme(state.themePref);
     document.documentElement.dataset.theme = resolved;
-
-    el.topbarThemeBtn.textContent = resolved === 'dark' ? '☀️ 浅色' : '🌙 深色';
-    el.topbarThemeBtn.title = resolved === 'dark' ? '切换为浅色模式' : '切换为深色护眼模式';
+    updateAppearanceBtnMeta();
 
     const setBtn = (btn, active) => {
       if (!btn) return;
@@ -2292,11 +2513,16 @@
     setBtn(el.themeLightBtn, state.themePref === 'light');
     setBtn(el.themeDarkBtn, state.themePref === 'dark');
     setBtn(el.themeAutoBtn, state.themePref === 'auto');
+    setBtn(el.popThemeLightBtn, state.themePref === 'light');
+    setBtn(el.popThemeDarkBtn, state.themePref === 'dark');
+    setBtn(el.popThemeAutoBtn, state.themePref === 'auto');
   }
 
   function openSettingsModal(tab = 'status') {
+    closeAppearancePopover();
     el.toggleShowWebosProject.checked = Boolean(state.showSystemProject);
     applyTheme(state.themePref, false);
+    syncSkinPickerActive();
     el.settingsModal.classList.remove('hidden');
     switchSettingsTab(tab);
   }
@@ -2777,6 +3003,10 @@
   }
 
   function autoResizeTextarea() {
+    if (!el.promptInput.value) {
+      el.promptInput.style.height = '';
+      return;
+    }
     el.promptInput.style.height = 'auto';
     el.promptInput.style.height = Math.min(el.promptInput.scrollHeight, 180) + 'px';
   }
@@ -3111,8 +3341,27 @@
   el.sendBtn.addEventListener('click', sendPrompt);
   el.stopBtn.addEventListener('click', stopTurn);
 
+  function applyTopbarCompact(compact, persist = false) {
+    state.topbarCompact = Boolean(compact);
+    if (persist) saveTopbarCompact(state.topbarCompact);
+    if (state.topbarCompact) closeAppearancePopover();
+    if (el.topbar) {
+      el.topbar.classList.toggle('topbar-compact', state.topbarCompact);
+    }
+    if (el.topbarToggleBtn) {
+      el.topbarToggleBtn.setAttribute('aria-expanded', state.topbarCompact ? 'false' : 'true');
+      el.topbarToggleBtn.textContent = state.topbarCompact ? '▼ 展开' : '▲ 收起';
+      el.topbarToggleBtn.title = state.topbarCompact ? '展开顶部工具栏' : '收起顶部工具栏为一行';
+    }
+  }
+
   el.mobileMenuBtn.addEventListener('click', openMobileSidebar);
   el.sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+  if (el.topbarToggleBtn) {
+    el.topbarToggleBtn.addEventListener('click', () => {
+      applyTopbarCompact(!state.topbarCompact, true);
+    });
+  }
 
   el.openUsageBtn.addEventListener('click', () => openUsageModal(false));
   el.topbarFilesBtn.addEventListener('click', () => openFilesModal('uploads'));
@@ -3179,16 +3428,44 @@
   });
   window.addEventListener('resize', () => {
     if (!el.appView.classList.contains('hidden')) clampHudPosition();
+    if (el.appearancePopover && !el.appearancePopover.classList.contains('hidden')) {
+      positionAppearancePopover();
+    }
   });
   el.emptyFilesBtn.addEventListener('click', () => openFilesModal('uploads'));
   el.topbarUsageBtn.addEventListener('click', () => openUsageModal(false));
-  el.topbarThemeBtn.addEventListener('click', () => {
-    const resolved = resolveTheme(state.themePref);
-    applyTheme(resolved === 'dark' ? 'light' : 'dark', true);
+  el.topbarThemeBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleAppearancePopover();
   });
+  if (el.closeAppearancePopBtn) {
+    el.closeAppearancePopBtn.addEventListener('click', closeAppearancePopover);
+  }
+  const onSkinGridClick = (e) => {
+    const card = e.target.closest('.skin-card[data-skin-id]');
+    if (!card) return;
+    applySkin(card.dataset.skinId, true);
+  };
+  if (el.popSkinGrid) el.popSkinGrid.addEventListener('click', onSkinGridClick);
+  if (el.settingsSkinGrid) el.settingsSkinGrid.addEventListener('click', onSkinGridClick);
+
+  document.addEventListener('click', (e) => {
+    if (!el.appearancePopover || el.appearancePopover.classList.contains('hidden')) return;
+    if (el.appearancePopover.contains(e.target) || el.topbarThemeBtn.contains(e.target)) return;
+    closeAppearancePopover();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && el.appearancePopover && !el.appearancePopover.classList.contains('hidden')) {
+      closeAppearancePopover();
+    }
+  });
+
   el.themeLightBtn.addEventListener('click', () => applyTheme('light', true));
   el.themeDarkBtn.addEventListener('click', () => applyTheme('dark', true));
   el.themeAutoBtn.addEventListener('click', () => applyTheme('auto', true));
+  if (el.popThemeLightBtn) el.popThemeLightBtn.addEventListener('click', () => applyTheme('light', true));
+  if (el.popThemeDarkBtn) el.popThemeDarkBtn.addEventListener('click', () => applyTheme('dark', true));
+  if (el.popThemeAutoBtn) el.popThemeAutoBtn.addEventListener('click', () => applyTheme('auto', true));
   if (window.matchMedia) {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const onSystemThemeChange = () => {
@@ -3238,7 +3515,32 @@
     if (!btn) return;
     loadBrowseDir(state.browseRoot, btn.dataset.crumbSub || '');
   });
+  el.filesModal.addEventListener('change', (e) => {
+    if (e.target === filesChkAllEl) {
+      const checked = filesChkAllEl.checked;
+      selectedZipKeys.clear();
+      if (checked) currentZipItems.forEach((x) => selectedZipKeys.add(x.key));
+      el.filesModal.querySelectorAll('.webos-zip-chk').forEach((c) => {
+        c.checked = checked;
+        c.closest('.file-row')?.classList.toggle('zip-selected', checked);
+      });
+      updateWebosZipBar();
+      return;
+    }
+    if (e.target.classList?.contains('webos-zip-chk')) {
+      const key = e.target.dataset.zipKey;
+      if (e.target.checked) selectedZipKeys.add(key);
+      else selectedZipKeys.delete(key);
+      e.target.closest('.file-row')?.classList.toggle('zip-selected', e.target.checked);
+      updateWebosZipBar();
+    }
+  });
+  if (filesZipBtnEl) {
+    filesZipBtnEl.addEventListener('click', triggerWebosZipDownload);
+  }
+
   el.browseList.addEventListener('click', (e) => {
+    if (e.target.closest('.webos-zip-chk')) return;
     const insertBtn = e.target.closest('button[data-browse-insert]');
     if (insertBtn) {
       e.stopPropagation();
@@ -3550,6 +3852,9 @@
     }
   }
 
+  renderSkinPickers();
   applyTheme(state.themePref, false);
+  applySkin(state.skinPref, false);
+  applyTopbarCompact(state.topbarCompact, false);
   init();
 })();
