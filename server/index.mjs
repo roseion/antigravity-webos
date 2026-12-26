@@ -69,6 +69,7 @@ const MIME_TYPES = {
   '.js': 'application/javascript; charset=utf-8',
   '.mjs': 'application/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
@@ -232,7 +233,7 @@ async function handleApi(req, res, url) {
 
   // --- Public endpoints ---
   if (method === 'GET' && pathname === '/api/health') {
-    sendJson(res, 200, { ok: true, version: '1.11.0', uptime: Math.floor(process.uptime()) });
+    sendJson(res, 200, { ok: true, version: '1.12.0', uptime: Math.floor(process.uptime()) });
     return;
   }
 

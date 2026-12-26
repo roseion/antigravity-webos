@@ -2,8 +2,17 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>WebOS · AI 助手控制台</title>
+  <meta id="meta-theme-color" name="theme-color" content="#f5f7fa" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="WebOS" />
+  <link rel="manifest" href="./manifest.json" crossorigin="use-credentials" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   <script>
     (function () {
       try {
@@ -14,11 +23,13 @@
         document.documentElement.dataset.theme = resolved === 'dark' ? 'dark' : 'light';
         var s = localStorage.getItem('webos_skin') || 'classic';
         document.documentElement.dataset.skin = s;
+        var m = document.getElementById('meta-theme-color');
+        if (m) m.setAttribute('content', resolved === 'dark' ? '#0f172a' : '#f5f7fa');
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css?v=1.11.0" />
-  <link rel="stylesheet" href="./skins.css?v=1.11.0" />
+  <link rel="stylesheet" href="./styles.css?v=1.12.0" />
+  <link rel="stylesheet" href="./skins.css?v=1.12.0" />
 </head>
 <body>
   <!-- 登录页 / 未初始化提示 -->
@@ -155,6 +166,7 @@
           <button id="topbar-hud-btn" type="button" class="btn btn-ghost btn-sm">监控小窗</button>
           <button id="topbar-usage-btn" type="button" class="btn btn-ghost btn-sm">查看额度</button>
           <button id="topbar-theme-btn" type="button" class="btn btn-ghost btn-sm" aria-haspopup="true" aria-expanded="false" aria-controls="appearance-popover" title="切换明暗模式与界面皮肤">🎨 外观</button>
+          <button id="topbar-install-btn" type="button" class="btn btn-ghost btn-sm hidden" title="将 WebOS 安装到桌面，像原生 App 一样独立运行">📲 安装应用</button>
           <button id="topbar-settings-btn" type="button" class="btn btn-ghost btn-sm">系统设置</button>
         </div>
       </header>
@@ -377,6 +389,19 @@
           <div class="skin-setting-block">
             <span class="field-label" style="margin:0;">界面风格皮肤（每套均支持浅色 / 深色）</span>
             <div id="settings-skin-grid" class="skin-grid-settings"></div>
+          </div>
+          <hr class="hud-divider" />
+          <div class="pwa-install-card">
+            <div class="pwa-install-info">
+              <div class="pwa-install-title-row">
+                <span class="field-label" style="margin:0;">安装到手机 / 桌面（PWA 独立应用）</span>
+                <span id="pwa-status-badge" class="svc-badge ok">支持安装</span>
+              </div>
+              <div id="pwa-status-desc" class="muted" style="font-size:12px;margin-top:4px;line-height:1.5;">
+                在手机版 Edge / Chrome 中可安装为桌面独立应用，隐藏浏览器地址栏。若下方未出现一键按钮，请点击浏览器底部菜单「≡」→「添加到手机 / 安装应用」（iOS Safari 点分享 →「添加到主屏幕」）。
+              </div>
+            </div>
+            <button id="pwa-install-btn" type="button" class="btn btn-primary btn-sm hidden">📲 安装到桌面</button>
           </div>
           <hr class="hud-divider" />
           <label class="checkbox-row">
@@ -687,7 +712,7 @@
     <span class="hud-pill-expand">⤢</span>
   </div>
 
-  <script src="./markdown.js?v=1.11.0"></script>
-  <script src="./app.js?v=1.11.0"></script>
+  <script src="./markdown.js?v=1.12.0"></script>
+  <script src="./app.js?v=1.12.0"></script>
 </body>
 </html>

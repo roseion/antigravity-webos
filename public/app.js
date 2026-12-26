@@ -194,6 +194,7 @@
     topbarHudBtn: document.getElementById('topbar-hud-btn'),
     topbarUsageBtn: document.getElementById('topbar-usage-btn'),
     topbarThemeBtn: document.getElementById('topbar-theme-btn'),
+    topbarInstallBtn: document.getElementById('topbar-install-btn'),
     topbarSettingsBtn: document.getElementById('topbar-settings-btn'),
     exportSessionBtn: document.getElementById('export-session-btn'),
     emptyNewProjectBtn: document.getElementById('empty-new-project-btn'),
@@ -329,6 +330,9 @@
     popThemeAutoBtn: document.getElementById('pop-theme-auto-btn'),
     popCurrentSkinName: document.getElementById('pop-current-skin-name'),
     popSkinGrid: document.getElementById('pop-skin-grid'),
+    pwaStatusBadge: document.getElementById('pwa-status-badge'),
+    pwaStatusDesc: document.getElementById('pwa-status-desc'),
+    pwaInstallBtn: document.getElementById('pwa-install-btn'),
     toggleShowWebosProject: document.getElementById('toggle-show-webos-project'),
     sysProjectNameLabel: document.getElementById('sys-project-name-label'),
     changePasswdForm: document.getElementById('change-passwd-form'),
@@ -2436,6 +2440,18 @@
     el.topbarThemeBtn.title = `当前：${resolved === 'dark' ? '深色' : '浅色'} · ${skinMeta.name}（点击切换）`;
   }
 
+  function syncMetaThemeColor() {
+    const meta = document.getElementById('meta-theme-color');
+    if (!meta) return;
+    const isSolid = (v) => v && (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v) || /^rgb\(/i.test(v));
+    const cs = getComputedStyle(document.documentElement);
+    const surface = cs.getPropertyValue('--surface').trim();
+    const bg = cs.getPropertyValue('--bg').trim();
+    const resolved = resolveTheme(state.themePref);
+    const fallback = resolved === 'dark' ? '#0f172a' : '#f5f7fa';
+    meta.setAttribute('content', isSolid(surface) ? surface : (isSolid(bg) ? bg : fallback));
+  }
+
   function applySkin(skinId, persist = false) {
     const valid = getSkinMeta(skinId).id;
     state.skinPref = valid;
@@ -2446,6 +2462,7 @@
     }
     document.documentElement.dataset.skin = state.skinPref;
     syncSkinPickerActive();
+    syncMetaThemeColor();
   }
 
   function positionAppearancePopover() {
@@ -2504,6 +2521,7 @@
     const resolved = resolveTheme(state.themePref);
     document.documentElement.dataset.theme = resolved;
     updateAppearanceBtnMeta();
+    syncMetaThemeColor();
 
     const setBtn = (btn, active) => {
       if (!btn) return;
@@ -3852,9 +3870,88 @@
     }
   }
 
+  // PWA Service Worker & install-to-home-screen support
+  let deferredInstallPrompt = null;
+
+  function isStandalonePwa() {
+    return (
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true
+    );
+  }
+
+  function syncPwaInstallUi() {
+    const installed = isStandalonePwa();
+    const canPrompt = !installed && Boolean(deferredInstallPrompt);
+    if (el.topbarInstallBtn) {
+      el.topbarInstallBtn.classList.toggle('hidden', !canPrompt);
+    }
+    if (el.pwaInstallBtn) {
+      el.pwaInstallBtn.classList.toggle('hidden', !canPrompt);
+    }
+    if (el.pwaStatusBadge && el.pwaStatusDesc) {
+      if (installed) {
+        el.pwaStatusBadge.textContent = '已作为独立应用运行';
+        el.pwaStatusBadge.className = 'svc-badge ok';
+        el.pwaStatusDesc.textContent = '当前正以桌面独立应用模式运行，无浏览器地址栏干扰。';
+      } else if (canPrompt) {
+        el.pwaStatusBadge.textContent = '可一键安装';
+        el.pwaStatusBadge.className = 'svc-badge ok';
+        el.pwaStatusDesc.textContent = '点击右侧「📲 安装到桌面」即可将 WebOS 添加到手机或电脑桌面，像原生 App 一样独立打开。';
+      } else {
+        el.pwaStatusBadge.textContent = '支持桌面安装';
+        el.pwaStatusBadge.className = 'svc-badge ok';
+        el.pwaStatusDesc.textContent = '在手机版 Edge / Chrome 中点底部菜单「≡」→「添加到手机 / 安装应用」即可放到桌面（iOS Safari 点分享按钮 →「添加到主屏幕」）。';
+      }
+    }
+  }
+
+  async function triggerPwaInstall() {
+    if (!deferredInstallPrompt) {
+      showToast('请点击浏览器菜单中的「添加到手机 / 安装应用」进行安装');
+      return;
+    }
+    const promptEvent = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    syncPwaInstallUi();
+    try {
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      if (choice?.outcome === 'accepted') {
+        showToast('正在安装 WebOS 到桌面…');
+      }
+    } catch {
+      // ignore user dismissal or browser error
+    }
+  }
+
+  if (el.topbarInstallBtn) el.topbarInstallBtn.addEventListener('click', triggerPwaInstall);
+  if (el.pwaInstallBtn) el.pwaInstallBtn.addEventListener('click', triggerPwaInstall);
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    syncPwaInstallUi();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    syncPwaInstallUi();
+    showToast('已安装到桌面，可直接从主屏幕打开 WebOS');
+  });
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {
+        // Non-fatal: e.g. self-signed certificate or unsupported browser mode
+      });
+    });
+  }
+
   renderSkinPickers();
   applyTheme(state.themePref, false);
   applySkin(state.skinPref, false);
   applyTopbarCompact(state.topbarCompact, false);
+  syncPwaInstallUi();
   init();
 })();

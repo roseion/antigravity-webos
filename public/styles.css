@@ -2565,3 +2565,35 @@ code {
     padding: 0 10px 8px;
   }
 }
+
+/* PWA install setting card & standalone safe area */
+.pwa-install-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pwa-install-info {
+  flex: 1;
+  min-width: 220px;
+}
+
+.pwa-install-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (display-mode: standalone) {
+  .topbar {
+    padding-top: max(8px, env(safe-area-inset-top));
+  }
+
+  .sidebar {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
